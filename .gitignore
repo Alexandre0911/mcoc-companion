@@ -1,0 +1,8 @@
+target/
+gen/
+desktop/ui/index.html
+desktop/ui/dados.js
+desktop/instalador/*.exe
+desktop/instalador/*.dll
+.env*
+__pycache__/

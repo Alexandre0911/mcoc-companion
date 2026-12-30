@@ -1,0 +1,48 @@
+# Quem levo? (mcoc-companion)
+
+Aplicação para jogadores de Marvel Contest of Champions. Registas o teu plantel e as tuas relíquias, escolhes uma missão e a app diz-te quem levar e porquê.
+
+- **Plantel:** campeões de 1★ a 7★, com várias versões do mesmo campeão, rank (com os limites de cada raridade), ascensão e assinatura.
+- **Relíquias:** Battlecast e Statcast. A mesma estátua com runas diferentes conta como outra relíquia.
+- **Missões:** história até ao Epílogo, desafios da Carina, missões especiais, eventos, Sieges, modos de aliança e missões criadas por ti.
+
+## Pastas
+
+| Pasta | Conteúdo |
+|---|---|
+| `web/` | A aplicação. `index.html` tem a interface e o motor, `dados.js` tem os dados do jogo |
+| `desktop/` | Versão para computador em Rust, com Tauri 2 |
+| `testes/` | Verificação dos dados e medição de memória |
+
+## Correr
+
+**Web:** serve a pasta `web/`, por exemplo com `python3 -m http.server -d web`, e abre `http://localhost:8000`.
+
+**Computador:** com o [Rust](https://rustup.rs) instalado:
+
+```
+cd desktop/src-tauri
+cargo test --release
+cargo build --release --features custom-protocol
+```
+
+A compilação copia a interface de `web/`, por isso só se edita lá. O instalador para Windows faz-se com o NSIS: põe `quem-levo.exe` em `desktop/instalador/`, junto com `WebView2Loader.dll`, e corre `makensis instalador.nsi`. A DLL só existe quando se compila para `x86_64-pc-windows-gnu`. Com o compilador da Microsoft não é precisa: retira as linhas dela do `instalador.nsi`.
+
+**Testes:** `node testes/dados.js` e `python3 testes/memoria.py`.
+
+## Onde fica o plantel
+
+- Web: no browser, em `localStorage`.
+- Computador: em `%APPDATA%\pt.quemlevo.app\plantel.json`, com a cópia anterior em `plantel.bak`.
+
+Ainda não há sincronização entre aparelhos. Está previsto login por Google ou Discord.
+
+## Fontes dos dados
+
+- Campeões, etiquetas e história: [Marvel Contest of Champions Wiki](https://marvel-contestofchampions.fandom.com), sob licença CC BY-SA.
+- Tiers de ataque: [Seatin, dezembro de 2026](https://docs.google.com/spreadsheets/d/1RoclAXC-5Ap5lmCsJJTuRWlfjNfwrbTkiLTPEZGgaQQ/edit).
+- Counters: [lista da comunidade no fórum oficial](https://forums.playcontestofchampions.com/en/discussion/400109/act-8-crucible-counters-list/p2), [MCOC Guide Blog](https://www.mcocguideblog.com/2022/04/mcoc-act-7-book-2-chapter-3-easy-path.html) e [MCOCHUB](https://mcochub.insaneskull.com).
+- Relíquias: [Kabam](https://playcontestofchampions.com/news/dev-diary-statcast-relics/), [Krain & Mirtle](https://krain-mirtle.ru/en/relics) e [MCOC Scout](https://mcocscout.com/relics).
+- Fontes Saira e Saira Condensed: SIL Open Font License, em `desktop/ui/fonts/`.
+
+Projeto de fãs, sem ligação à Kabam nem à Marvel. Os nomes pertencem aos seus donos.
