@@ -10,13 +10,17 @@ Aplicação para jogadores de Marvel Contest of Champions. Registas o teu plante
 
 | Pasta | Conteúdo |
 |---|---|
-| `web/` | A aplicação. `index.html` tem a interface e o motor, `dados.js` tem os dados do jogo |
+| `web/` | A aplicação: `app.js` tem a interface e o motor, `dados.js` tem os dados do jogo |
+| `servidor/` | Contas com Google ou Discord e plantel sincronizado. [Como instalar](servidor/README.md) |
 | `desktop/` | Versão para computador em Rust, com Tauri 2 |
+| `ferramentas/` | Lista das fotos dos campeões |
 | `testes/` | Verificação dos dados e medição de memória |
 
 ## Correr
 
-**Web:** serve a pasta `web/`, por exemplo com `python3 -m http.server -d web`, e abre `http://localhost:8000`.
+**Com contas:** `docker compose up -d --build`, depois de seguires o [guia do servidor](servidor/README.md).
+
+**Só a web, sem contas:** serve a pasta `web/`, por exemplo com `python3 -m http.server -d web`, e abre `http://localhost:8000`.
 
 **Computador:** com o [Rust](https://rustup.rs) instalado:
 
@@ -35,7 +39,11 @@ A compilação copia a interface de `web/`, por isso só se edita lá. O instala
 - Web: no browser, em `localStorage`.
 - Computador: em `%APPDATA%\pt.quemlevo.app\plantel.json`, com a cópia anterior em `plantel.bak`.
 
-Ainda não há sincronização entre aparelhos. Está previsto login por Google ou Discord.
+Com o servidor a correr e sessão iniciada, o plantel fica também na conta e aparece em todos os aparelhos. Na versão para computador, indica o endereço do servidor em Dados.
+
+## Fotos dos campeões
+
+O repositório não traz fotos: as imagens do jogo pertencem à Kabam e à Marvel. Sem elas, cada campeão tem um emblema com a cor da classe e as iniciais. Se tiveres imagens que possas usar, põe-nas em `web/fotos/` com o nome do campeão, como `doctor-doom.webp`, e corre `node ferramentas/fotos.js`.
 
 ## Fontes dos dados
 
@@ -43,6 +51,6 @@ Ainda não há sincronização entre aparelhos. Está previsto login por Google 
 - Tiers de ataque: [Seatin, dezembro de 2026](https://docs.google.com/spreadsheets/d/1RoclAXC-5Ap5lmCsJJTuRWlfjNfwrbTkiLTPEZGgaQQ/edit).
 - Counters: [lista da comunidade no fórum oficial](https://forums.playcontestofchampions.com/en/discussion/400109/act-8-crucible-counters-list/p2), [MCOC Guide Blog](https://www.mcocguideblog.com/2022/04/mcoc-act-7-book-2-chapter-3-easy-path.html) e [MCOCHUB](https://mcochub.insaneskull.com).
 - Relíquias: [Kabam](https://playcontestofchampions.com/news/dev-diary-statcast-relics/), [Krain & Mirtle](https://krain-mirtle.ru/en/relics) e [MCOC Scout](https://mcocscout.com/relics).
-- Fontes Saira e Saira Condensed: SIL Open Font License, em `desktop/ui/fonts/`.
+- Fontes Saira e Saira Condensed: SIL Open Font License, em `web/fonts/`.
 
 Projeto de fãs, sem ligação à Kabam nem à Marvel. Os nomes pertencem aos seus donos.

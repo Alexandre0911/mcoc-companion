@@ -1,16 +1,18 @@
-//! Copia a interface de `web/` para `desktop/ui/`, trocando as fontes da internet pelas incluídas.
-use std::fs;
+//! Copia a interface de `web/` para `desktop/ui/`. Só se edita em `web/`.
+use std::{fs, path::Path};
 
+fn copiar(de: &Path, para: &Path) {
+    fs::create_dir_all(para).unwrap();
+    for f in fs::read_dir(de).expect("falta a pasta web") {
+        let f = f.unwrap();
+        let alvo = para.join(f.file_name());
+        if f.file_type().unwrap().is_dir() { copiar(&f.path(), &alvo) } else { fs::copy(f.path(), alvo).unwrap(); }
+    }
+}
 fn main() {
     println!("cargo:rerun-if-changed=../../web");
-    let html = fs::read_to_string("../../web/index.html").expect("falta web/index.html");
-    let start = html.find("<link rel=\"stylesheet\" href=\"https://fonts").expect("falta a ligação às fontes em web/index.html");
-    let end = start + html[start..].find('>').unwrap() + 1;
-    let faces: String = [("Saira", "saira", 400), ("Saira", "saira", 600), ("Saira Condensed", "saira-condensed", 600), ("Saira Condensed", "saira-condensed", 800)]
-        .iter()
-        .map(|(name, file, w)| format!("@font-face{{font-family:'{name}';font-weight:{w};font-display:block;src:url(fonts/{file}-latin-{w}-normal.woff2) format('woff2')}}"))
-        .collect();
-    fs::write("../ui/index.html", format!("{}<style>{faces}</style>{}", &html[..start], &html[end..])).unwrap();
-    fs::copy("../../web/dados.js", "../ui/dados.js").unwrap();
+    let ui = Path::new("../ui");
+    let _ = fs::remove_dir_all(ui);
+    copiar(Path::new("../../web"), ui);
     tauri_build::build()
 }

@@ -1,8 +1,10 @@
 target/
 gen/
-desktop/ui/index.html
-desktop/ui/dados.js
+desktop/ui/
 desktop/instalador/*.exe
 desktop/instalador/*.dll
-.env*
+.env
+.env.local
 __pycache__/
+servidor/dados/
+servidor/.env
