@@ -170,7 +170,8 @@ pub fn rotas(a: App) -> Router {
         .route("/api/sair", post(sair)).route("/api/conta", delete(apagar)).route("/saude", get(saude))
         .layer(DefaultBodyLimit::max(1024 * 1024)).layer(fixo("cache-control", "no-store"));
     let web = a.cfg.web.clone();
-    api.with_state(a).fallback_service(ServeDir::new(web))
+    let fotos = Router::new().fallback_service(ServeDir::new(web.join("fotos"))).layer(fixo("cache-control", "public, max-age=3600"));
+    api.with_state(a).nest("/fotos", fotos).fallback_service(ServeDir::new(web))
         .layer(CompressionLayer::new())
         .layer(fixo("cache-control", "no-cache")).layer(fixo("x-content-type-options", "nosniff")).layer(fixo("referrer-policy", "no-referrer"))
         .layer(fixo("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"))

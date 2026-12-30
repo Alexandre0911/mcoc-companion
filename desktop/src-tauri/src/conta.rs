@@ -71,9 +71,9 @@ pub fn servidor(app: AppHandle, endereco: String) -> R<String> {
 
 #[tauri::command(async)]
 pub fn pedir(app: AppHandle, metodo: String, caminho: String, corpo: Option<String>) -> R<Resposta> {
-    if !matches!((metodo.as_str(), caminho.as_str()), ("GET", "/api/eu" | "/api/plantel") | ("PUT", "/api/plantel") | ("POST", "/api/sair") | ("DELETE", "/api/conta")) { return Err("Pedido desconhecido.".into()); }
+    if !matches!((metodo.as_str(), caminho.as_str()), ("GET", "/api/eu" | "/api/plantel" | "/fotos/lista.json") | ("PUT", "/api/plantel") | ("POST", "/api/sair") | ("DELETE", "/api/conta")) { return Err("Pedido desconhecido.".into()); }
     let s = ler_endereco(&app); if s.is_empty() { return Err("Falta o endereço do servidor.".into()); }
-    let t = token::ler(&app, &s);
+    let t = token::ler(&app, &s).filter(|_| caminho.starts_with("/api/"));
     let r = http(&metodo, &format!("{s}{caminho}"), t.as_deref(), corpo.as_deref())?;
     if r.estado == 200 && matches!(caminho.as_str(), "/api/sair" | "/api/conta") { token::apagar(&app, &s); }
     Ok(r)

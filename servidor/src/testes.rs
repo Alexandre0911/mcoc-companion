@@ -66,6 +66,9 @@ fn corpo(rev: i64, n: &str) -> Value { json!({ "rev": rev, "dados": { "ro": [{ "
     for c in [json!({ "rev": 0, "dados": {} }), json!({ "rev": 0, "dados": 1 }), json!({ "rev": -1, "dados": { "ro": [], "re": [] } })] { assert_eq!(t.p(Method::PUT, "/api/plantel", &s).json(&c).send().await.unwrap().status(), 400); }
     assert_eq!(t.p(Method::PUT, "/api/plantel", &s).json(&corpo(0, &"x".repeat(1_100_000))).send().await.unwrap().status(), 413);
     let r = t.h.get(&t.e).send().await.unwrap(); assert_eq!(r.status(), 200); assert!(r.headers()["content-security-policy"].to_str().unwrap().contains("script-src 'self';"));
+    assert_eq!(r.headers()["cache-control"], "no-cache");
+    let r = t.h.get(format!("{}/fotos/LEIA-ME.md", t.e)).send().await.unwrap(); assert_eq!((r.status().as_u16(), r.headers()["cache-control"].to_str().unwrap()), (200, "public, max-age=3600"));
+    for c in ["/fotos/nada.png", "/fotos/..%2f..%2fservidor/Cargo.toml", "/..%2fservidor/Cargo.toml"] { assert_eq!(t.h.get(format!("{}{c}", t.e)).send().await.unwrap().status(), 404, "{c}"); }
 }
 #[tokio::test] async fn computador() {
     let t = montar("c").await; let v = "verificador-do-computador"; let d = B64.encode(Sha256::digest(v));

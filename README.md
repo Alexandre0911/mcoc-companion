@@ -13,7 +13,7 @@ Aplicação para jogadores de Marvel Contest of Champions. Registas o teu plante
 | `web/` | A aplicação: `app.js` tem a interface e o motor, `dados.js` tem os dados do jogo |
 | `servidor/` | Contas com Google ou Discord e plantel sincronizado. [Como instalar](servidor/README.md) |
 | `desktop/` | Versão para computador em Rust, com Tauri 2 |
-| `ferramentas/` | Lista das fotos dos campeões |
+| `ferramentas/` | Traz os retratos dos campeões |
 | `testes/` | Verificação dos dados e medição de memória |
 
 ## Correr
@@ -43,7 +43,15 @@ Com o servidor a correr e sessão iniciada, o plantel fica também na conta e ap
 
 ## Fotos dos campeões
 
-O repositório não traz fotos: as imagens do jogo pertencem à Kabam e à Marvel. Sem elas, cada campeão tem um emblema com a cor da classe e as iniciais. Se tiveres imagens que possas usar, põe-nas em `web/fotos/` com o nome do campeão, como `doctor-doom.webp`, e corre `node ferramentas/fotos.js`.
+Os retratos não vão no repositório. Traz os que faltam com:
+
+```
+node ferramentas/fotos.js
+```
+
+Vêm da Marvel Contest of Champions Wiki e ficam em `web/fotos/`. Sem retrato, o campeão aparece com um emblema na cor da classe. A versão para computador usa os retratos do servidor.
+
+As imagens pertencem à Kabam e à Marvel. Este projeto não tem fins lucrativos, e deve continuar assim enquanto as usar.
 
 ## Fontes dos dados
 
@@ -53,4 +61,4 @@ O repositório não traz fotos: as imagens do jogo pertencem à Kabam e à Marve
 - Relíquias: [Kabam](https://playcontestofchampions.com/news/dev-diary-statcast-relics/), [Krain & Mirtle](https://krain-mirtle.ru/en/relics) e [MCOC Scout](https://mcocscout.com/relics).
 - Fontes Saira e Saira Condensed: SIL Open Font License, em `web/fonts/`.
 
-Projeto de fãs, sem ligação à Kabam nem à Marvel. Os nomes pertencem aos seus donos.
+Projeto de fãs, sem ligação à Kabam nem à Marvel. As imagens e os nomes dos campeões pertencem à Kabam e à Marvel.

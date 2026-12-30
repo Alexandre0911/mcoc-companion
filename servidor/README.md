@@ -29,9 +29,12 @@ git clone https://github.com/Alexandre0911/mcoc-companion
 cd mcoc-companion
 cp servidor/.env.exemplo servidor/.env
 nano servidor/.env
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app node:22-alpine node ferramentas/fotos.js
 docker compose up -d --build
 docker compose logs
 ```
+
+A linha do `node` traz os retratos dos campeões. Repete-a, e depois a seguinte, quando saírem campeões novos.
 
 No Raspberry, a primeira compilação demora. As seguintes só repetem o que mudou.
 

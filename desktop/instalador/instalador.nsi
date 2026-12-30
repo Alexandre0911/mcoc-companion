@@ -32,7 +32,7 @@ Section
   CreateShortcut "$SMPROGRAMS\Quem levo.lnk" "$INSTDIR\quem-levo.exe"
   CreateShortcut "$DESKTOP\Quem levo.lnk" "$INSTDIR\quem-levo.exe"
   WriteRegStr HKCU "${UN}" "DisplayName" "Quem levo"
-  WriteRegStr HKCU "${UN}" "DisplayVersion" "0.2.0"
+  WriteRegStr HKCU "${UN}" "DisplayVersion" "0.3.0"
   WriteRegStr HKCU "${UN}" "DisplayIcon" "$INSTDIR\quem-levo.exe"
   WriteRegStr HKCU "${UN}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegDWORD HKCU "${UN}" "NoModify" 1
