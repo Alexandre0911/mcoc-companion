@@ -82,7 +82,7 @@ function bestTeam(pool,foes,req,size){const one={};for(const e of pool)if(!one[e
 const reserve=(e,foes,M)=>{const i=foes.findIndex((f,i)=>f.boss&&M[i].get(e).known);return i<0?'<span>Reserva da equipa</span>':`<span>Reserva para <b>${E(foes[i].n)}</b>: ${E(M[i].get(e).why.slice(0,2).join(', '))}</span>`};
 const relName=r=>r.k=='b'?r.n+' (Battlecast)':r.n+': '+r.p+' + '+r.x;
 function relicsFor(team){const used=new Set(),o={};for(const e of team){const c=CH[e.n];let b=null,bv=-1;for(const r of S.re){if(used.has(r.id)||r.c!=c.c||(r.n=='The Cosmic Egg'&&e.n!='Venom the Duck'))continue;const p=PR[e.n];let v=r.s*10+r.r*3+(r.i?4:0);if(p&&r.n==(r.k=='b'?p.b:p.s))v+=25;if(r.e==e.n)v+=12;if(v>bv){bv=v;b=r}}if(b){used.add(b.id);o[e.n]=b}}return o}
-// Retratos: vêm de fotos/ (ver ferramentas/fotos.js). No computador vêm do servidor. Sem retrato, um emblema com as iniciais.
+// Retratos: vêm de fotos/ (ver servidor/src/fotos.rs). No computador vêm do servidor. Sem retrato, um emblema com as iniciais.
 let FOTOS={},FB='fotos/';
 async function fotos(){try{let j;if(DESK){if(!window.__QL_SERVER__)return;const r=await DESK.invoke('pedir',{metodo:'GET',caminho:'/fotos/lista.json',corpo:null});if(r.estado!=200)return;j=JSON.parse(r.corpo);FB=window.__QL_SERVER__+'/fotos/'}else{const r=await fetch('fotos/lista.json');if(!r.ok)return;j=await r.json()}
  const l=Object.fromEntries(Object.entries(j).filter(([k,f])=>/^[a-z0-9-]+\.(webp|png|jpg)$/.test(f)));if(JSON.stringify(l)!=JSON.stringify(FOTOS)){FOTOS=l;if(view!='dados')drawKeepAll()}}catch{}}

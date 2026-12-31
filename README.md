@@ -13,7 +13,6 @@ Aplicação para jogadores de Marvel Contest of Champions. Registas o teu plante
 | `web/` | A aplicação: `app.js` tem a interface e o motor, `dados.js` tem os dados do jogo |
 | `servidor/` | Contas com Google ou Discord e plantel sincronizado. [Como instalar](servidor/README.md) |
 | `desktop/` | Versão para computador em Rust, com Tauri 2 |
-| `ferramentas/` | Traz os retratos dos campeões |
 | `testes/` | Verificação dos dados e medição de memória |
 
 ## Correr
@@ -47,13 +46,7 @@ Com o servidor a correr e sessão iniciada, o plantel fica também na conta e ap
 
 ## Fotos dos campeões
 
-Os retratos não vão no repositório. Traz os que faltam com:
-
-```
-node ferramentas/fotos.js
-```
-
-Vêm da Marvel Contest of Champions Wiki e ficam em `web/fotos/`. Sem retrato, o campeão aparece com um emblema na cor da classe. A versão para computador usa os retratos do servidor.
+Os retratos não vão no repositório. O servidor traz os que faltam da Marvel Contest of Champions Wiki, ao arrancar e uma vez por dia. Sem retrato, o campeão aparece com um emblema na cor da classe. A versão para computador usa os retratos do servidor.
 
 As imagens pertencem à Kabam e à Marvel. Este projeto não tem fins lucrativos, e deve continuar assim enquanto as usar.
 

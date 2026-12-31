@@ -1,4 +1,4 @@
-# Serve para Raspberry Pi (64 bits) e para qualquer VPS: compila para a máquina onde corre.
+# Serve para Docker Desktop, VPS e outros sistemas de 64 bits: compila para a máquina onde corre.
 FROM rust:1-slim-bookworm AS compilar
 WORKDIR /app
 COPY servidor/Cargo.toml servidor/Cargo.lock ./
