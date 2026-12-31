@@ -14,6 +14,12 @@ Annihilus|C|23456|0|ifcdluk|ao|
 Ant-Man|E|234567|0|psz|dph|
 Ant-Man (Future)|T|234567|0||d|
 Anti-Venom|E|234567|0|ip||Y
+Anti-Venomoid (Cosmic)|C|2|0|ip|a|Y
+Anti-Venomoid (Mutant)|M|2|0|ip||Y
+Anti-Venomoid (Mystic)|Y|2|0|ip|ipkc|Y
+Anti-Venomoid (Science)|E|2|0|ip||Y
+Anti-Venomoid (Skill)|S|2|0|ip||Y
+Anti-Venomoid (Tech)|T|2|0|ip||Y
 Apocalypse|M|234567|1|tbi|bpq|
 Arcade|T|234567|1|is|kib|
 Archangel|M|234567|0||bp|
@@ -76,6 +82,12 @@ Doctor Octopus|T|23456|0||dh|S
 Doctor Strange|Y|234567|1||n|I
 Doctor Voodoo|Y|234567|0||pd|K
 Domino|M|234567|1|||
+Doombot (Cosmic)|C|2|0|sd||R
+Doombot (Mutant)|M|2|0|b|ru|R
+Doombot (Mystic)|Y|2|0|aci|n|R
+Doombot (Science)|E|2|0|np|s|R
+Doombot (Skill)|S|2|0||b|R
+Doombot (Tech)|T|2|0|bp|hdk|R
 Dormammu|Y|23456|0|pb|dn|
 Dracula|Y|234567|0|h|ns|
 Dragon Man|Y|234567|1|bp|u|R
@@ -113,6 +125,12 @@ Havok|M|234567|0|i||
 Hawkeye|S|1234567|0||sbd|K
 Heimdall|C|234567|0|e|wtou|
 Hela|C|23456|0||a|
+Henchpool (Cosmic)|C|2|0|a|ar|
+Henchpool (Mutant)|M|2|0||ru|
+Henchpool (Mystic)|Y|2|0||nr|
+Henchpool (Science)|E|2|0|p|p|
+Henchpool (Skill)|S|2|0||byr|
+Henchpool (Tech)|T|2|0||ad|
 Hercules|C|234567|1|t|tu|
 High Evolutionary|E|234567|1|zqx||
 Hit-Monkey|S|234567|1|||
@@ -248,6 +266,12 @@ Scarlet Witch (Classic)|Y|1234567|0||n|A
 Scorpion|E|234567|0|sx|h|S
 Scream|C|234567|1||ba|Y
 Sentinel|T|234567|1|pbacf|hai|R
+Sentinelbot (Cosmic)|C|2|0|bp|au|R
+Sentinelbot (Mutant)|M|2|0|bp|bru|R
+Sentinelbot (Mystic)|Y|2|0|bp|nu|R
+Sentinelbot (Science)|E|2|0|bp|u|R
+Sentinelbot (Skill)|S|2|0|bp|iyu|R
+Sentinelbot (Tech)|T|2|0|bp|du|R
 Sentry|E|234567|0|nei||
 Sersi|C|234567|1||ui|
 Shang-Chi|S|234567|0||syu|K
@@ -290,6 +314,12 @@ Stryfe|M|234567|0||qk|
 Sunspot|M|234567|0|i|i|N
 Super-Skrull|C|234567|1|si|ui|
 Superior Iron Man|C|234567|0||rwa|I
+Symbioid (Cosmic)|C|2|0|||Y
+Symbioid (Mutant)|M|2|0|||Y
+Symbioid (Mystic)|Y|2|0||n|Y
+Symbioid (Science)|E|2|0||p|Y
+Symbioid (Skill)|S|2|0|||Y
+Symbioid (Tech)|T|2|0||h|Y
 Symbiote Supreme|Y|234567|0||dn|Y
 Taskmaster|S|23456|0||ba|
 Terrax|C|234567|1|sbdluk||
@@ -352,7 +382,7 @@ B:"Nightcrawler*;Old Man Logan*;Wolverine (X-23)*;Rogue;Gambit*;Taskmaster*;Kill
 F:"Goldpool;Platinumpool;Cyclops (New Xavier School)*;Deadpool*;Moon Knight;Winter Soldier;Daredevil (Classic)*;Elektra;Groot;Drax;Ms. Marvel*;Captain Marvel (Classic);Thanos;Unstoppable Colossus;Iron Fist*;Iron Fist (Immortal);Green Goblin;Iron Patriot;Kang the Conqueror;Ultron (Classic);Vision*;Vision (Age of Ultron)*;Captain America;Captain America (WWII);Electro*;Abomination"};
 
 // Bosses que não são jogáveis. X = Superior, com vantagem sobre todas as classes.
-const BOSS = {"Black Widow (Scytalis)":"S","Hulk (Bahamet)":"E","Iron Man (Cerastes)":"T","Glykhan":"X","Superior Kang":"X","Kang the Conqueror (Act 7.3)":"T","Jane Foster (Lotan)":"Y","X-23 (Orochi)":"M","Dread Emperor Doom":"X","Carina (Chronoserpent)":"X","Chronoserpent":"X","Gwenmaster":"X","Gwenperion":"C","Ice Phoenix":"M","Spider-Witch":"Y","Punishing Angel":"?","Electro Luke":"?","Nightcarnage":"?","The Champion (Power Stone)":"X","The Grandmaster":"X","The Collector":"?","Maestro":"C","Nameless Collector":"?","Nameless Grandmaster":"?","Nameless Thanos":"C","Super Adaptoid (Hydra)":"?","Symbioid (Cosmic)":"C"};
+const BOSS = {"Black Widow (Scytalis)":"S","Hulk (Bahamet)":"E","Iron Man (Cerastes)":"T","Glykhan":"X","Superior Kang":"X","Kang the Conqueror (Act 7.3)":"T","Jane Foster (Lotan)":"Y","X-23 (Orochi)":"M","Dread Emperor Doom":"X","Carina (Chronoserpent)":"X","Chronoserpent":"X","Gwenmaster":"X","Gwenperion":"C","Ice Phoenix":"M","Spider-Witch":"Y","Punishing Angel":"?","Electro Luke":"?","Nightcarnage":"?","The Champion (Power Stone)":"X","The Grandmaster":"X","The Collector":"?","Maestro":"C","Nameless Collector":"?","Nameless Grandmaster":"?","Nameless Thanos":"C","Super Adaptoid (Hydra)":"?"};
 const EVADE = "Spider-Man (Symbiote);Spider-Woman (Jessica Drew);Beast;Black Cat;Black Widow (Deadly Origin);Bullseye;Count Nefaria;Kate Bishop;Lumatrix;Negasonic Teenage Warhead;Nightcrawler;Ronin;Scorpion;Silk;Spider-Ham;Spider-Man (Stark Enhanced);Spider-Man (Stealth Suit);Ultron;Valkyrie".split(";");
 
 // defensor > counters, pela ordem da fonte. "@b" = qualquer campeão imune a sangramento, "@T" = qualquer Tech.
