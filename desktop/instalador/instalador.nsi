@@ -1,5 +1,9 @@
 Unicode true
 !include MUI2.nsh
+!include FileFunc.nsh
+!ifndef VERSAO
+  !error "Usa: makensis -DVERSAO=x.y.z instalador.nsi"
+!endif
 Name "Quem levo"
 OutFile "Quem-levo-Setup.exe"
 RequestExecutionLevel user
@@ -24,7 +28,37 @@ Function .onInit
   Abort
   ok:
 FunctionEnd
+; "/ABRIR" vem da própria aplicação, quando se atualiza
+Function Abrir
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/ABRIR" $1
+  IfErrors +2
+  Exec '"$INSTDIR\quem-levo.exe"'
+FunctionEnd
+Function .onInstSuccess
+  Call Abrir
+FunctionEnd
+Function .onInstFailed
+  Call Abrir
+FunctionEnd
 Section
+  ; Enquanto a aplicação estiver aberta, o Windows não deixa substituí-la
+  StrCpy $2 0
+  espera:
+  IfFileExists "$INSTDIR\quem-levo.exe" 0 livre
+  ClearErrors
+  FileOpen $3 "$INSTDIR\quem-levo.exe" a
+  IfErrors ocupado
+  FileClose $3
+  Goto livre
+  ocupado:
+  IntOp $2 $2 + 1
+  Sleep 250
+  IntCmp $2 80 0 espera
+  MessageBox MB_RETRYCANCEL "Fecha o Quem levo para continuar." /SD IDCANCEL IDRETRY espera
+  Abort
+  livre:
   SetOutPath "$INSTDIR"
   File "quem-levo.exe"
   File "WebView2Loader.dll"
@@ -32,7 +66,7 @@ Section
   CreateShortcut "$SMPROGRAMS\Quem levo.lnk" "$INSTDIR\quem-levo.exe"
   CreateShortcut "$DESKTOP\Quem levo.lnk" "$INSTDIR\quem-levo.exe"
   WriteRegStr HKCU "${UN}" "DisplayName" "Quem levo"
-  WriteRegStr HKCU "${UN}" "DisplayVersion" "0.3.0"
+  WriteRegStr HKCU "${UN}" "DisplayVersion" "${VERSAO}"
   WriteRegStr HKCU "${UN}" "DisplayIcon" "$INSTDIR\quem-levo.exe"
   WriteRegStr HKCU "${UN}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegDWORD HKCU "${UN}" "NoModify" 1

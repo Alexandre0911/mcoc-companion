@@ -50,11 +50,12 @@ async function sync(){if(!me?.conta)return;if(busy){again=true;return}busy=true;
  finally{busy=false;if(again){again=false;tm=setTimeout(sync,300)}}}
 async function conta(){if(!S.sample)say(LOCAL());try{const{s,j}=await api('GET','eu');me=s==200&&Array.isArray(j.servicos)?j:null}catch{me=null}drawAcc();sync()}
 const SV={google:'Google',discord:'Discord'};
-function drawAcc(){const on=me?.conta;$('b-conta').hidden=!me?.servicos.length&&!DESK;$('b-conta').textContent=on?'Conta':'Entrar';
+function drawAcc(){const on=me?.conta;$('b-conta').hidden=!me?.servicos.length&&!window.__QL_SERVER__;$('b-conta').textContent=on?'Conta':'Entrar';
  $('conta').innerHTML=(on?`<p>Entraste com ${SV[me.por]}. O teu plantel fica guardado na conta e aparece em todos os aparelhos onde entrares.</p><div class="row"><button data-act="logout">Sair</button><button data-act="askdel">Apagar conta</button></div>`
  :me?.servicos.length?`<p>Entra para teres o mesmo plantel no telemóvel e no computador. A app só guarda o número da tua conta, sem nome nem email.</p><div class="row">${me.servicos.map(s=>`<button class="go" data-act="login" data-s="${s}">Entrar com ${SV[s]}</button>`).join('')}</div>`
- :`<p>${DESK?'Indica o endereço do servidor para poderes entrar com a tua conta.':'Esta página não tem contas ligadas. O plantel fica só neste dispositivo.'}</p>`)
- +(DESK?`<div class="row" style="align-items:end"><label style="flex:1 1 260px">Endereço do servidor<input id="srv" type="url" placeholder="https://" value="${E(window.__QL_SERVER__||'')}"></label><button data-act="srv">Guardar endereço</button></div>`:'')+'<p id="c-m" role="status" class="small"></p>'}
+ :DESK&&window.__QL_SERVER__&&!me?'<p>Não consegui ligar à tua conta. O plantel está guardado neste computador.</p><button data-act="retry">Tentar outra vez</button>'
+ :`<p>As contas não estão disponíveis de momento. O plantel fica guardado só neste ${DESK?'computador':'dispositivo'}.</p>`)
+ +'<p id="c-m" role="status" class="small"></p>'}
 function touch(){if(S.sample){delete S.sample}}
 // motor
 const REF=[0,60,169,449,1126,2256,3850,9777];
@@ -191,7 +192,9 @@ const A={
  async logout(){await sync();if(S.sujo&&!S.sample){$('c-m').textContent='Ainda há alterações por enviar para a conta. Tenta outra vez quando tiveres ligação.';return}try{await api('POST','sair')}catch{$('c-m').textContent='O servidor não respondeu. Tenta outra vez.';return}me.conta=null;S=SAMPLE();keep();say('');drawAcc();go('missao')},
  askdel(){open({type:'confirma',t:'Apagar a conta?',p:'A conta e o plantel guardado no servidor são apagados de vez, em todos os aparelhos. O plantel que tens neste dispositivo fica.',a:'delacc',b:'Apagar conta'})},
  async delacc(){dlg.close();try{const r=await api('DELETE','conta');if(r.s!=200)throw 0;me.conta=null;delete S.acc;delete S.rev;keep();say(LOCAL());drawAcc();toast('Conta apagada.')}catch{$('c-m').textContent='Não foi possível apagar. Tenta outra vez.'}},
- async srv(){try{window.__QL_SERVER__=await DESK.invoke('servidor',{endereco:$('srv').value.trim()});await conta();fotos();$('c-m').textContent=me?'Servidor encontrado.':'Endereço guardado, mas o servidor não respondeu.'}catch(e){$('c-m').textContent=String(e)}},
+ async procurar(b){b.disabled=true;$('v-m').textContent='A procurar…';try{const r=await DESK.invoke('procurar');if(r.nova){b.dataset.act='atualizar';b.className='go';b.textContent='Atualizar para a versão '+r.nova;$('v-m').textContent='Há uma versão nova. A aplicação fecha e volta a abrir já atualizada. O teu plantel fica como está.'}else $('v-m').textContent='Já tens a versão mais recente.'}catch(e){$('v-m').textContent=String(e)}b.disabled=false},
+ async atualizar(b){b.disabled=true;$('v-m').textContent='A transferir…';try{await flush();await DESK.invoke('atualizar')}catch(e){$('v-m').textContent=String(e);b.disabled=false}},
+ async retry(){$('c-m').textContent='A ligar…';await conta();fotos();if(!me)$('c-m').textContent='Ainda sem ligação.'},
  addr(){open({type:'relic',k:'s',c:rc||'S',n:'',x:'',s:6,r:1,i:0,e:''})},edr(b){open({type:'relic',...S.re.find(r=>r.id==b.dataset.id),old:1})},
  saver(){pull();const{type,old,...r}=D;r.s=+r.s;r.r=+r.r;r.i=+r.i;if(r.k=='b')r.p='';if(r.e)S.re.forEach(x=>{if(x.id!=r.id&&x.e==r.e)x.e=''});if(old)S.re=S.re.map(x=>x.id==r.id?r:x);else S.re.push({...r,id:uid()});touch();done();toast('Relíquia guardada.')},
  dupr(){pull();const{type,old,...r}=D;S.re.push({...r,id:uid(),e:''});touch();done();toast('Relíquia duplicada.')},
@@ -215,7 +218,8 @@ addEventListener('hashchange',()=>{go(location.hash.slice(1)||'missao',0)});
 const ALL=[...NAMES,...Object.keys(BOSS)].sort();const dl=document.createElement('datalist');dl.id='dl';dl.innerHTML=ALL.map(n=>`<option value="${E(n)}">`).join('');document.body.append(dl);
 $('p-s').innerHTML=opt('','Todas','')+rng(1,7).reverse().map(s=>opt(s,s+'★','')).join('');
 function boot(){go(location.hash.slice(1)||'missao',0)}
-limpa();boot();drawAcc();conta();fotos();
+limpa();if(DESK)$('versao').innerHTML=`<h3>Versão ${E(window.__QL_VERSAO__||'')}</h3><button data-act="procurar">Procurar atualizações</button><p id="v-m" role="status" class="small"></p>`;
+boot();drawAcc();conta();fotos();
 if(DESK)addEventListener('pagehide',()=>dt&&flush());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)me?sync():conta()});setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea'))sync()},45000);
 window.__t={fit,bestTeam,get S(){return S},MS,CH,go};

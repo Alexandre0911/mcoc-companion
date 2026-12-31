@@ -1,6 +1,5 @@
 {
   "productName": "Quem levo",
-  "version": "0.3.0",
   "identifier": "pt.quemlevo.app",
   "build": { "frontendDist": "../ui" },
   "app": {

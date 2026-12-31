@@ -44,6 +44,8 @@ No Cloudflare Tunnel, acrescenta um Public Hostname com o teu endereço e aponta
 
 Se o `cloudflared` também correr em Docker, `localhost` é o próprio contentor dele. Põe os dois na mesma rede e aponta para `http://quem-levo:8080`.
 
+Se o `cloudflared` correr noutro computador da tua rede, escreve `ESCUTA=0.0.0.0` num ficheiro `.env` na raiz do projeto, corre `docker compose up -d` e aponta para `http://IP-DO-SERVIDOR:8080`. Não abras essa porta no router.
+
 ## Manter
 
 | Tarefa | Comando |

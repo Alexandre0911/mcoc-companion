@@ -30,7 +30,11 @@ cargo test --release
 cargo build --release --features custom-protocol
 ```
 
-A compilação copia a interface de `web/`, por isso só se edita lá. O instalador para Windows faz-se com o NSIS: põe `quem-levo.exe` em `desktop/instalador/`, junto com `WebView2Loader.dll`, e corre `makensis instalador.nsi`. A DLL só existe quando se compila para `x86_64-pc-windows-gnu`. Com o compilador da Microsoft não é precisa: retira as linhas dela do `instalador.nsi`.
+O endereço do servidor vai dentro da aplicação: escreve-o em `desktop/src-tauri/servidor.txt` antes de compilar. Quem a instala nunca o vê.
+
+A compilação copia a interface de `web/`, por isso só se edita lá. O instalador para Windows faz-se com o NSIS: põe `quem-levo.exe` em `desktop/instalador/`, junto com `WebView2Loader.dll`, e corre `makensis -DVERSAO=x.y.z instalador.nsi`. A DLL só existe quando se compila para `x86_64-pc-windows-gnu`. Com o compilador da Microsoft não é precisa: retira as linhas dela do `instalador.nsi`.
+
+**Atualizações:** o botão "Procurar atualizações" vê a última release deste repositório. Para lançar uma versão nova, sobe `version` em `desktop/src-tauri/Cargo.toml`, compila, faz o instalador com o mesmo número e cria uma release `vX.Y.Z` com o `Quem-levo-Setup.exe`. A aplicação só aceita ficheiros dessas releases e confere o SHA-256 que o GitHub indica.
 
 **Testes:** `node testes/dados.js` e `python3 testes/memoria.py`.
 
@@ -39,7 +43,7 @@ A compilação copia a interface de `web/`, por isso só se edita lá. O instala
 - Web: no browser, em `localStorage`.
 - Computador: em `%APPDATA%\pt.quemlevo.app\plantel.json`, com a cópia anterior em `plantel.bak`.
 
-Com o servidor a correr e sessão iniciada, o plantel fica também na conta e aparece em todos os aparelhos. Na versão para computador, indica o endereço do servidor em Dados.
+Com o servidor a correr e sessão iniciada, o plantel fica também na conta e aparece em todos os aparelhos.
 
 ## Fotos dos campeões
 
