@@ -6,6 +6,11 @@ Aplicação para jogadores de Marvel Contest of Champions. Registas o teu plante
 - **Relíquias:** Battlecast e Statcast. A mesma estátua com runas diferentes conta como outra relíquia.
 - **Missões:** história até ao Epílogo, desafios da Carina, missões especiais, eventos, Sieges, modos de aliança e missões criadas por ti.
 
+## Usar
+
+- **Telemóvel ou computador, no browser:** <https://mcoc.coraminegaol.eu>
+- **Windows 10 e 11:** descarrega o [MCOC-Companion-App-Setup.exe](https://github.com/Alexandre0911/mcoc-companion/releases/latest). As versões seguintes instalam-se em Dados, no botão "Procurar atualizações".
+
 ## Pastas
 
 | Pasta | Conteúdo |
