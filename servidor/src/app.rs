@@ -33,6 +33,15 @@ type R<T> = Result<T, Erro>;
 
 fn aleatorio() -> String { let mut b = [0u8; 32]; getrandom::fill(&mut b).expect("sem fonte de números aleatórios"); B64.encode(b) }
 fn hash(s: &str) -> [u8; 32] { Sha256::digest(s.as_bytes()).into() }
+/// A página, com a versão de cada ficheiro no endereço. Assim, nem o browser nem a Cloudflare entregam código antigo.
+fn pagina(web: &std::path::Path) -> String {
+    let mut s = std::fs::read_to_string(web.join("index.html")).expect("falta web/index.html");
+    for f in ["app.css", "dados.js", "app.js"] {
+        let v = B64.encode(&Sha256::digest(std::fs::read(web.join(f)).unwrap_or_else(|e| panic!("{f}: {e}")))[..9]);
+        s = s.replace(&format!("\"{f}\""), &format!("\"{f}?v={v}\""));
+    }
+    s
+}
 fn desafio(v: &str) -> String { B64.encode(hash(v)) }
 
 impl App {
@@ -169,11 +178,11 @@ pub fn rotas(a: App) -> Router {
         .route("/api/trocar", post(trocar)).route("/api/eu", get(eu)).route("/api/plantel", get(ler).put(gravar))
         .route("/api/sair", post(sair)).route("/api/conta", delete(apagar)).route("/saude", get(saude))
         .layer(DefaultBodyLimit::max(1024 * 1024)).layer(fixo("cache-control", "no-store"));
-    let web = a.cfg.web.clone(); let fotos = a.cfg.fotos.clone();
+    let web = a.cfg.web.clone(); let pagina = pagina(&web); let fotos = a.cfg.fotos.clone();
     // a lista fica sem cache, para os retratos novos aparecerem logo
     let lista = Router::new().route_service("/lista.json", ServeFile::new(fotos.join("lista.json")));
     let fotos = Router::new().fallback_service(ServeDir::new(fotos)).layer(fixo("cache-control", "public, max-age=3600")).merge(lista);
-    api.with_state(a).nest("/fotos", fotos).fallback_service(ServeDir::new(web))
+    api.with_state(a).nest("/fotos", fotos).route("/", get({ let p = pagina.clone(); || async { Html(p) } })).route("/index.html", get(|| async { Html(pagina) })).fallback_service(ServeDir::new(web))
         .layer(CompressionLayer::new())
         .layer(fixo("cache-control", "no-cache")).layer(fixo("x-content-type-options", "nosniff")).layer(fixo("referrer-policy", "no-referrer"))
         .layer(fixo("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"))
