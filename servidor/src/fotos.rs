@@ -36,7 +36,12 @@ fn gravar(p: &Path, b: &[u8]) -> R<()> { let t = p.with_extension("tmp"); fs::wr
 /// A lista que a aplicação lê. Devolve quantas imagens há.
 pub fn lista(d: &Path) -> R<usize> {
     fs::create_dir_all(d).map_err(|e| e.to_string())?;
-    let l = na_pasta(d)?; gravar(&d.join("lista.json"), &serde_json::to_vec(&l).unwrap())?; Ok(l.len())
+    // ?v= muda quando a imagem muda, para ninguém ficar com a antiga guardada
+    let l: BTreeMap<String, String> = na_pasta(d)?.into_iter().map(|(n, f)| {
+        let v = fs::metadata(d.join(&f)).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |t| t.as_secs());
+        (n, format!("{f}?v={v}"))
+    }).collect();
+    gravar(&d.join("lista.json"), &serde_json::to_vec(&l).unwrap())?; Ok(l.len())
 }
 /// Copia as imagens novas ou alteradas. Devolve quantas copiou e as que não serviram, com o motivo.
 pub fn importar(dados_js: &Path, de: &Path, para: &Path) -> R<(usize, Vec<String>)> {
