@@ -34,7 +34,7 @@ pub fn servidor() -> R<String> {
 #[cfg(windows)]
 mod token {
     use super::*;
-    fn e(_: &AppHandle, srv: &str) -> R<keyring::Entry> { keyring::Entry::new("Quem levo", srv).map_err(|e| e.to_string()) }
+    fn e(_: &AppHandle, srv: &str) -> R<keyring::Entry> { keyring::Entry::new("MCOC Companion App", srv).map_err(|e| e.to_string()) }
     pub fn ler(a: &AppHandle, srv: &str) -> Option<String> { e(a, srv).ok()?.get_password().ok() }
     pub fn guardar(a: &AppHandle, srv: &str, t: &str) -> R<()> { e(a, srv)?.set_password(t).map_err(|e| e.to_string()) }
     pub fn apagar(a: &AppHandle, srv: &str) { if let Ok(e) = e(a, srv) { let _ = e.delete_credential(); } }
@@ -100,7 +100,7 @@ fn esperar(l: &TcpListener, max: Duration, vale: impl Fn() -> bool) -> R<String>
         let mut b = [0u8; 2048]; let n = c.read(&mut b).unwrap_or(0);
         let cod = String::from_utf8_lossy(&b[..n]).strip_prefix("GET /?codigo=").and_then(|x| x.split_whitespace().next().map(str::to_owned)).filter(|x| x.len() == 43 && x.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'));
         let (st, m) = if cod.is_some() { ("200 OK", "Já entraste. Podes fechar esta página e voltar à aplicação.") } else { ("404 Not Found", "Página desconhecida.") };
-        let h = format!("<!DOCTYPE html><html lang=pt><meta charset=utf-8><title>Quem levo</title><body style='background:#2b0b1a;color:#fff4ef;font:20px system-ui;padding:40px'>{m}");
+        let h = format!("<!DOCTYPE html><html lang=pt><meta charset=utf-8><title>MCOC Companion App</title><body style='background:#2b0b1a;color:#fff4ef;font:20px system-ui;padding:40px'>{m}");
         let _ = write!(c, "HTTP/1.1 {st}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{h}", h.len());
         if let Some(c) = cod { return Ok(c); }
     }

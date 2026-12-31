@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 type R<T> = Result<T, String>;
 const ULTIMA: &str = "https://api.github.com/repos/Alexandre0911/mcoc-companion/releases/latest";
 const ORIGEM: &str = "https://github.com/Alexandre0911/mcoc-companion/releases/download/";
-const FICHEIRO: &str = "Quem-levo-Setup.exe";
+const FICHEIRO: &str = "MCOC-Companion-App-Setup.exe";
 const MAX: u64 = 80 * 1024 * 1024;
 const ATUAL: &str = env!("CARGO_PKG_VERSION");
 
@@ -35,7 +35,7 @@ fn escolher(json: &str, atual: &str) -> R<Option<Nova>> {
 fn ler(url: &str, max: u64, espera: u64, so_https: bool) -> R<(u16, Vec<u8>)> {
     let sem = |_| "Não consegui chegar ao GitHub. Vê a ligação à internet.".to_string();
     let ag: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(espera))).http_status_as_error(false).https_only(so_https).build().into();
-    let mut r = ag.get(url).header("user-agent", concat!("QuemLevo/", env!("CARGO_PKG_VERSION"))).call().map_err(sem)?;
+    let mut r = ag.get(url).header("user-agent", concat!("MCOCCompanionApp/", env!("CARGO_PKG_VERSION"))).call().map_err(sem)?;
     let mut b = Vec::new();
     r.body_mut().as_reader().take(max + 1).read_to_end(&mut b).map_err(|_| "A transferência foi interrompida.".to_string())?;
     if b.len() as u64 > max { return Err("O ficheiro é maior do que devia.".into()); }
