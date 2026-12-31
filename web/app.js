@@ -85,7 +85,7 @@ function relicsFor(team){const used=new Set(),o={};for(const e of team){const c=
 // Retratos: vêm de fotos/ (ver servidor/src/fotos.rs). No computador vêm do servidor. Sem retrato, um emblema com as iniciais.
 let FOTOS={},FB='fotos/';
 async function fotos(){try{let j;if(DESK){if(!window.__QL_SERVER__)return;const r=await DESK.invoke('pedir',{metodo:'GET',caminho:'/fotos/lista.json',corpo:null});if(r.estado!=200)return;j=JSON.parse(r.corpo);FB=window.__QL_SERVER__+'/fotos/'}else{const r=await fetch('fotos/lista.json');if(!r.ok)return;j=await r.json()}
- const l=Object.fromEntries(Object.entries(j).filter(([k,f])=>/^[a-z0-9-]+\.(webp|png|jpg)$/.test(f)));if(JSON.stringify(l)!=JSON.stringify(FOTOS)){FOTOS=l;if(view!='dados')drawKeepAll()}}catch{}}
+ const l=Object.fromEntries(Object.entries(j).filter(([k,f])=>/^[a-z0-9-]+\.(webp|png|jpg)(\?v=\d+)?$/.test(f)));if(JSON.stringify(l)!=JSON.stringify(FOTOS)){FOTOS=l;if(view!='dados')drawKeepAll()}}catch{}}
 const drawKeepAll=()=>{const y=scrollY;redraw();scrollTo(0,y)};
 document.addEventListener('error',ev=>{const t=ev.target;if(t.matches?.('.pic img')){const i=document.createElement('i');i.textContent=t.dataset.i;t.replaceWith(i)}},true);
 const slug=n=>norm(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),ini=n=>{const w=n.replace(/\(.*/,'').split(/[\s-]+/).filter(x=>x&&!/^(the|of)$/i.test(x));return w.length>1?w[0][0]+w.at(-1)[0]:w[0].slice(0,2)};
