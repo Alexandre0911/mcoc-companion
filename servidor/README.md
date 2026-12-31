@@ -22,29 +22,33 @@ Troca `https://mcoc.exemplo.pt` pelo teu endereço. Podes ativar só um dos dois
 
 ## 2. Pôr a correr
 
-Precisas de Docker e de um sistema de 64 bits.
+Precisas de Docker num sistema de 64 bits. No Windows, com o Docker Desktop aberto, abre o PowerShell na pasta onde queres guardar o projeto:
 
 ```
 git clone https://github.com/Alexandre0911/mcoc-companion
 cd mcoc-companion
-cp servidor/.env.exemplo servidor/.env
-nano servidor/.env
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app node:22-alpine node ferramentas/fotos.js
+copy servidor\.env.exemplo servidor\.env
+notepad servidor\.env
 docker compose up -d --build
 docker compose logs
 ```
 
-A linha do `node` traz os retratos dos campeões. Repete-a, e depois a seguinte, quando saírem campeões novos.
+Em Linux, troca `copy` por `cp`, `notepad` por `nano` e `\` por `/`.
 
-No Raspberry, a primeira compilação demora. As seguintes só repetem o que mudou.
+No bloco de notas, preenche o endereço, os IDs e os segredos, e guarda. A primeira compilação demora alguns minutos. Confirma em <http://localhost:8080>. O login só funciona pelo endereço público.
+
+Se a porta 8080 já estiver ocupada, cria um ficheiro `.env` na raiz do projeto com `PORTA_LOCAL=8090` e repete o `docker compose up -d`.
+
+Para o servidor voltar sozinho quando ligas o PC, ativa no Docker Desktop a opção de arrancar ao iniciar sessão. Com o PC desligado ou suspenso, a aplicação web e as contas ficam em baixo.
+
+O servidor traz os retratos dos campeões ao arrancar e uma vez por dia. Para não o fazer, põe `FOTOS=nao` no `servidor/.env`.
 
 ## 3. Ligar ao Cloudflare
 
-No Cloudflare Tunnel, acrescenta um Public Hostname com o teu endereço e aponta-o para `http://localhost:8080`.
+No Cloudflare Tunnel, acrescenta um Public Hostname com o teu endereço, do tipo HTTP.
 
-Se o `cloudflared` também correr em Docker, `localhost` é o próprio contentor dele. Põe os dois na mesma rede e aponta para `http://quem-levo:8080`.
-
-Se o `cloudflared` correr noutro computador da tua rede, escreve `ESCUTA=0.0.0.0` num ficheiro `.env` na raiz do projeto, corre `docker compose up -d` e aponta para `http://IP-DO-SERVIDOR:8080`. Não abras essa porta no router.
+- `cloudflared` instalado no próprio computador: aponta para `localhost:8080`.
+- `cloudflared` num contentor do Docker Desktop: aponta para `host.docker.internal:8080`.
 
 ## Manter
 

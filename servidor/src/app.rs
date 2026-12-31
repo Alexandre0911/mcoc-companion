@@ -22,7 +22,7 @@ impl Servico {
         Servico { nome: "discord", id, segredo, autorizar: "https://discord.com/oauth2/authorize".into(), trocar: "https://discord.com/api/oauth2/token".into(), perfil: "https://discord.com/api/users/@me".into(), ambito: "identify", campo: "id" }
     }
 }
-pub struct Cfg { pub publico: String, pub web: PathBuf, pub servicos: Vec<Servico> }
+pub struct Cfg { pub publico: String, pub web: PathBuf, pub fotos: PathBuf, pub servicos: Vec<Servico> }
 #[derive(Clone)]
 pub struct App { cfg: Arc<Cfg>, db: Db, http: reqwest::Client }
 
@@ -169,8 +169,8 @@ pub fn rotas(a: App) -> Router {
         .route("/api/trocar", post(trocar)).route("/api/eu", get(eu)).route("/api/plantel", get(ler).put(gravar))
         .route("/api/sair", post(sair)).route("/api/conta", delete(apagar)).route("/saude", get(saude))
         .layer(DefaultBodyLimit::max(1024 * 1024)).layer(fixo("cache-control", "no-store"));
-    let web = a.cfg.web.clone();
-    let fotos = Router::new().fallback_service(ServeDir::new(web.join("fotos"))).layer(fixo("cache-control", "public, max-age=3600"));
+    let web = a.cfg.web.clone(); let fotos = a.cfg.fotos.clone();
+    let fotos = Router::new().fallback_service(ServeDir::new(fotos)).layer(fixo("cache-control", "public, max-age=3600"));
     api.with_state(a).nest("/fotos", fotos).fallback_service(ServeDir::new(web))
         .layer(CompressionLayer::new())
         .layer(fixo("cache-control", "no-cache")).layer(fixo("x-content-type-options", "nosniff")).layer(fixo("referrer-policy", "no-referrer"))
