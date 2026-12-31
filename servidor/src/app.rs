@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde_json::{json, value::RawValue, Value};
 use sha2::{Digest, Sha256};
 use std::{path::PathBuf, sync::Arc, time::Duration};
-use tower_http::{compression::CompressionLayer, services::ServeDir, set_header::SetResponseHeaderLayer};
+use tower_http::{compression::CompressionLayer, services::{ServeDir, ServeFile}, set_header::SetResponseHeaderLayer};
 
 #[derive(Clone)]
 pub struct Servico { pub nome: &'static str, pub id: String, pub segredo: String, pub autorizar: String, pub trocar: String, pub perfil: String, pub ambito: &'static str, pub campo: &'static str }
@@ -170,7 +170,9 @@ pub fn rotas(a: App) -> Router {
         .route("/api/sair", post(sair)).route("/api/conta", delete(apagar)).route("/saude", get(saude))
         .layer(DefaultBodyLimit::max(1024 * 1024)).layer(fixo("cache-control", "no-store"));
     let web = a.cfg.web.clone(); let fotos = a.cfg.fotos.clone();
-    let fotos = Router::new().fallback_service(ServeDir::new(fotos)).layer(fixo("cache-control", "public, max-age=3600"));
+    // a lista fica sem cache, para os retratos novos aparecerem logo
+    let lista = Router::new().route_service("/lista.json", ServeFile::new(fotos.join("lista.json")));
+    let fotos = Router::new().fallback_service(ServeDir::new(fotos)).layer(fixo("cache-control", "public, max-age=3600")).merge(lista);
     api.with_state(a).nest("/fotos", fotos).fallback_service(ServeDir::new(web))
         .layer(CompressionLayer::new())
         .layer(fixo("cache-control", "no-cache")).layer(fixo("x-content-type-options", "nosniff")).layer(fixo("referrer-policy", "no-referrer"))

@@ -8,6 +8,7 @@ services:
       - "127.0.0.1:${PORTA_LOCAL:-8080}:8080" # só o próprio computador: quem abre à internet é o Cloudflare
     volumes:
       - dados:/dados
+      - ./retratos:/retratos:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

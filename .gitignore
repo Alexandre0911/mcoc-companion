@@ -8,3 +8,5 @@ desktop/instalador/*.dll
 __pycache__/
 servidor/dados/
 servidor/.env
+retratos/*
+!retratos/LEIA-ME.md
