@@ -66,7 +66,7 @@ pub async fn trazer(o: &Origem, dados_js: &Path, d: &Path) -> R<(usize, Vec<Stri
     let ja = na_pasta(d)?;
     let falta: Vec<String> = nomes(&fs::read_to_string(dados_js).map_err(|e| e.to_string())?)?.into_iter().filter(|n| !ja.contains_key(&slug(n))).collect();
     let h = reqwest::Client::builder().timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::none())
-        .user_agent("QuemLevo/0.4 (https://github.com/Alexandre0911/mcoc-companion)").build().map_err(|e| e.to_string())?;
+        .user_agent("MCOCCompanionApp/0.4 (https://github.com/Alexandre0911/mcoc-companion)").build().map_err(|e| e.to_string())?;
     let (mut ok, mut sem) = (0, vec![]);
     for lote in falta.chunks(40) {
         let titulo = |n: &str| format!("File:{n} portrait.png");

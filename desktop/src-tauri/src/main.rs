@@ -26,7 +26,7 @@ fn main() {
                 + &format!("window.__QL_SERVER__={};", serde_json::json!(conta::servidor().unwrap_or_default()))
                 + &format!("window.__QL_VERSAO__={};", serde_json::json!(env!("CARGO_PKG_VERSION")));
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title("Quem levo?").inner_size(1120.0, 820.0).min_inner_size(380.0, 560.0)
+                .title("MCOC Companion App").inner_size(1120.0, 820.0).min_inner_size(380.0, 560.0)
                 .initialization_script(&js)
                 .on_navigation(|u| {
                     let own = u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost");

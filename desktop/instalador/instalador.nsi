@@ -4,13 +4,13 @@ Unicode true
 !ifndef VERSAO
   !error "Usa: makensis -DVERSAO=x.y.z instalador.nsi"
 !endif
-Name "Quem levo"
-OutFile "Quem-levo-Setup.exe"
+Name "MCOC Companion App"
+OutFile "MCOC-Companion-App-Setup.exe"
 RequestExecutionLevel user
-InstallDir "$LOCALAPPDATA\Programs\Quem levo"
+InstallDir "$LOCALAPPDATA\Programs\MCOC Companion App"
 SetCompressor /SOLID lzma
 !define MUI_ICON "..\src-tauri\icons\icon.ico"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\quem-levo.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\mcoc-companion.exe"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -34,7 +34,7 @@ Function Abrir
   ClearErrors
   ${GetOptions} $0 "/ABRIR" $1
   IfErrors +2
-  Exec '"$INSTDIR\quem-levo.exe"'
+  Exec '"$INSTDIR\mcoc-companion.exe"'
 FunctionEnd
 Function .onInstSuccess
   Call Abrir
@@ -42,13 +42,13 @@ FunctionEnd
 Function .onInstFailed
   Call Abrir
 FunctionEnd
-Section
-  ; Enquanto a aplicação estiver aberta, o Windows não deixa substituí-la
+; Espera até o programa em $4 fechar: enquanto está aberto, o Windows não deixa substituí-lo
+Function EsperarQueFeche
   StrCpy $2 0
   espera:
-  IfFileExists "$INSTDIR\quem-levo.exe" 0 livre
+  IfFileExists "$4" 0 livre
   ClearErrors
-  FileOpen $3 "$INSTDIR\quem-levo.exe" a
+  FileOpen $3 "$4" a
   IfErrors ocupado
   FileClose $3
   Goto livre
@@ -56,28 +56,42 @@ Section
   IntOp $2 $2 + 1
   Sleep 250
   IntCmp $2 80 0 espera
-  MessageBox MB_RETRYCANCEL "Fecha o Quem levo para continuar." /SD IDCANCEL IDRETRY espera
+  MessageBox MB_RETRYCANCEL "Fecha a aplicação para continuar." /SD IDCANCEL IDRETRY espera
   Abort
   livre:
+FunctionEnd
+Section
+  StrCpy $4 "$INSTDIR\mcoc-companion.exe"
+  Call EsperarQueFeche
+  ; Até à versão 0.3, a aplicação chamava-se "Quem levo". O plantel está noutra pasta e não é tocado
+  StrCpy $5 "$LOCALAPPDATA\Programs\Quem levo"
+  StrCpy $4 "$5\quem-levo.exe"
+  Call EsperarQueFeche
+  Delete "$5\quem-levo.exe"
+  Delete "$5\WebView2Loader.dll"
+  Delete "$5\Desinstalar.exe"
+  RMDir "$5"
+  Delete "$SMPROGRAMS\Quem levo.lnk"
+  Delete "$DESKTOP\Quem levo.lnk"
   SetOutPath "$INSTDIR"
-  File "quem-levo.exe"
+  File "mcoc-companion.exe"
   File "WebView2Loader.dll"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
-  CreateShortcut "$SMPROGRAMS\Quem levo.lnk" "$INSTDIR\quem-levo.exe"
-  CreateShortcut "$DESKTOP\Quem levo.lnk" "$INSTDIR\quem-levo.exe"
-  WriteRegStr HKCU "${UN}" "DisplayName" "Quem levo"
+  CreateShortcut "$SMPROGRAMS\MCOC Companion App.lnk" "$INSTDIR\mcoc-companion.exe"
+  CreateShortcut "$DESKTOP\MCOC Companion App.lnk" "$INSTDIR\mcoc-companion.exe"
+  WriteRegStr HKCU "${UN}" "DisplayName" "MCOC Companion App"
   WriteRegStr HKCU "${UN}" "DisplayVersion" "${VERSAO}"
-  WriteRegStr HKCU "${UN}" "DisplayIcon" "$INSTDIR\quem-levo.exe"
+  WriteRegStr HKCU "${UN}" "DisplayIcon" "$INSTDIR\mcoc-companion.exe"
   WriteRegStr HKCU "${UN}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegDWORD HKCU "${UN}" "NoModify" 1
 SectionEnd
 Section "Uninstall"
   ; O plantel em AppData fica guardado de propósito
-  Delete "$INSTDIR\quem-levo.exe"
+  Delete "$INSTDIR\mcoc-companion.exe"
   Delete "$INSTDIR\WebView2Loader.dll"
   Delete "$INSTDIR\Desinstalar.exe"
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\Quem levo.lnk"
-  Delete "$DESKTOP\Quem levo.lnk"
+  Delete "$SMPROGRAMS\MCOC Companion App.lnk"
+  Delete "$DESKTOP\MCOC Companion App.lnk"
   DeleteRegKey HKCU "${UN}"
 SectionEnd

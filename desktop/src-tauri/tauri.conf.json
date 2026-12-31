@@ -1,5 +1,5 @@
 {
-  "productName": "Quem levo",
+  "productName": "MCOC Companion App",
   "identifier": "pt.quemlevo.app",
   "build": { "frontendDist": "../ui" },
   "app": {

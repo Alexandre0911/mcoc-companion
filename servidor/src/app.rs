@@ -37,7 +37,7 @@ fn desafio(v: &str) -> String { B64.encode(hash(v)) }
 
 impl App {
     pub fn novo(cfg: Cfg, db: Db) -> Self {
-        let http = reqwest::Client::builder().timeout(Duration::from_secs(10)).user_agent("QuemLevo (https://github.com/Alexandre0911/mcoc-companion, 0.1)").redirect(reqwest::redirect::Policy::none()).build().expect("cliente HTTP");
+        let http = reqwest::Client::builder().timeout(Duration::from_secs(10)).user_agent("MCOCCompanionApp (https://github.com/Alexandre0911/mcoc-companion, 0.1)").redirect(reqwest::redirect::Policy::none()).build().expect("cliente HTTP");
         App { cfg: Arc::new(cfg), db, http }
     }
     fn seguro(&self) -> bool { self.cfg.publico.starts_with("https://") }
@@ -91,7 +91,7 @@ async fn entrar(State(a): State<App>, Path(p): Path<String>, Query(q): Query<Ent
     Ok(r)
 }
 fn aviso(t: &str) -> Response {
-    (StatusCode::BAD_REQUEST, Html(format!("<!DOCTYPE html><html lang=pt><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Quem levo</title><body style='background:#2b0b1a;color:#fff4ef;font:18px system-ui;padding:32px'><h1>Não foi possível entrar</h1><p>{t}</p><p><a style='color:#d6f53d' href='/#dados'>Voltar à aplicação</a>"))).into_response()
+    (StatusCode::BAD_REQUEST, Html(format!("<!DOCTYPE html><html lang=pt><meta charset=utf-8><meta name=viewport content='width=device-width'><title>MCOC Companion App</title><body style='background:#2b0b1a;color:#fff4ef;font:18px system-ui;padding:32px'><h1>Não foi possível entrar</h1><p>{t}</p><p><a style='color:#d6f53d' href='/#dados'>Voltar à aplicação</a>"))).into_response()
 }
 #[derive(Deserialize)] struct Volta { code: Option<String>, state: Option<String> }
 async fn volta(State(a): State<App>, Path(p): Path<String>, Query(q): Query<Volta>, h: HeaderMap) -> R<Response> {

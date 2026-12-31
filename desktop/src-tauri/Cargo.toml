@@ -1,8 +1,8 @@
 [package]
-name = "quem-levo"
+name = "mcoc-companion"
 version = "0.4.0"
 edition = "2021"
-description = "Quem levo? Planeador de equipas para Marvel Contest of Champions"
+description = "MCOC Companion App: planeador de equipas para Marvel Contest of Champions"
 
 [build-dependencies]
 tauri-build = "2"

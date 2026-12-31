@@ -36,7 +36,7 @@ async fn main() {
     let db = db::Db::abrir(&ficheiro).unwrap_or_else(|e| falha(format!("Não consegui abrir {}: {e}", ficheiro.display())));
     let app = App::novo(Cfg { publico: publico.clone(), web: web.clone(), fotos: pasta_fotos.clone(), servicos }, db);
     let l = tokio::net::TcpListener::bind(format!("{}:{porta}", var("ESCUTAR").unwrap_or("127.0.0.1".into()))).await.unwrap_or_else(|e| falha(e));
-    println!("Quem levo em {publico}, a escutar em {}", l.local_addr().unwrap());
+    println!("MCOC Companion App em {publico}, a escutar em {}", l.local_addr().unwrap());
     if var("FOTOS").as_deref() != Some("nao") { tokio::spawn(fotos::manter(web.join("dados.js"), pasta_fotos)); }
     axum::serve(l, app::rotas(app)).with_graceful_shutdown(fim()).await.unwrap_or_else(|e| falha(e));
 }
