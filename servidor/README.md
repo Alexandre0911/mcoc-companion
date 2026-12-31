@@ -41,7 +41,7 @@ Se a porta 8080 já estiver ocupada, cria um ficheiro `.env` na raiz do projeto 
 
 Para o servidor voltar sozinho quando ligas o PC, ativa no Docker Desktop a opção de arrancar ao iniciar sessão. Com o PC desligado ou suspenso, a aplicação web e as contas ficam em baixo.
 
-O servidor traz os retratos dos campeões ao arrancar e uma vez por dia. Para não o fazer, põe `FOTOS=nao` no `servidor/.env`.
+Os retratos dos campeões vão para a pasta [`retratos/`](../retratos/LEIA-ME.md), na raiz do projeto. Aparecem no minuto seguinte, sem reiniciar.
 
 ## 3. Ligar ao Cloudflare
 

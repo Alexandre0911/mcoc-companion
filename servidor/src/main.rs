@@ -20,8 +20,7 @@ async fn main() {
         [] => {}
         ["saude"] => { let ok = reqwest::get(format!("http://127.0.0.1:{porta}/saude")).await.is_ok_and(|r| r.status().is_success()); exit(if ok { 0 } else { 1 }) }
         ["copia", para] => { let c = rusqlite::Connection::open(&ficheiro).unwrap_or_else(|e| falha(e)); c.execute("VACUUM INTO ?1", [para]).unwrap_or_else(|e| falha(e)); println!("Cópia guardada em {para}"); return }
-        ["fotos"] => { let (n, sem) = fotos::trazer(&fotos::Origem::wiki(), &web.join("dados.js"), &pasta_fotos).await.unwrap_or_else(|e| falha(e)); println!("{n} retratos novos."); if !sem.is_empty() { println!("Sem retrato, ficam com o emblema: {}", sem.join(", ")) } return }
-        _ => falha("Uso: quem-levo-servidor [saude | copia <ficheiro> | fotos]"),
+        _ => falha("Uso: quem-levo-servidor [saude | copia <ficheiro>]"),
     }
     let publico = var("ENDERECO").unwrap_or_else(|| falha("Falta ENDERECO, por exemplo https://mcoc.exemplo.pt"));
     let publico = publico.trim_end_matches('/').to_owned();
@@ -37,7 +36,7 @@ async fn main() {
     let app = App::novo(Cfg { publico: publico.clone(), web: web.clone(), fotos: pasta_fotos.clone(), servicos }, db);
     let l = tokio::net::TcpListener::bind(format!("{}:{porta}", var("ESCUTAR").unwrap_or("127.0.0.1".into()))).await.unwrap_or_else(|e| falha(e));
     println!("MCOC Companion App em {publico}, a escutar em {}", l.local_addr().unwrap());
-    if var("FOTOS").as_deref() != Some("nao") { tokio::spawn(fotos::manter(web.join("dados.js"), pasta_fotos)); }
+    tokio::spawn(fotos::manter(web.join("dados.js"), var("RETRATOS").unwrap_or("../retratos".into()).into(), pasta_fotos));
     axum::serve(l, app::rotas(app)).with_graceful_shutdown(fim()).await.unwrap_or_else(|e| falha(e));
 }
 async fn fim() {

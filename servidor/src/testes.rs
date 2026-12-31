@@ -67,7 +67,7 @@ fn corpo(rev: i64, n: &str) -> Value { json!({ "rev": rev, "dados": { "ro": [{ "
     assert_eq!(t.p(Method::PUT, "/api/plantel", &s).json(&corpo(0, &"x".repeat(1_100_000))).send().await.unwrap().status(), 413);
     let r = t.h.get(&t.e).send().await.unwrap(); assert_eq!(r.status(), 200); assert!(r.headers()["content-security-policy"].to_str().unwrap().contains("script-src 'self';"));
     assert_eq!(r.headers()["cache-control"], "no-cache");
-    let r = t.h.get(format!("{}/fotos/lista.json", t.e)).send().await.unwrap(); assert_eq!((r.status().as_u16(), r.headers()["cache-control"].to_str().unwrap()), (200, "public, max-age=3600"));
+    let r = t.h.get(format!("{}/fotos/lista.json", t.e)).send().await.unwrap(); assert_eq!((r.status().as_u16(), r.headers()["cache-control"].to_str().unwrap()), (200, "no-cache"));
     for c in ["/fotos/nada.png", "/fotos/..%2f..%2fservidor/Cargo.toml", "/..%2fservidor/Cargo.toml"] { assert_eq!(t.h.get(format!("{}{c}", t.e)).send().await.unwrap().status(), 404, "{c}"); }
 }
 #[tokio::test] async fn computador() {
@@ -80,26 +80,19 @@ fn corpo(rev: i64, n: &str) -> Value { json!({ "rev": rev, "dados": { "ro": [{ "
     assert_eq!(t.h.get(format!("{}/auth/google/entrar?porta=80&desafio={d}", t.e)).send().await.unwrap().status(), 400);
 }
 
-#[tokio::test] async fn retratos() {
-    use crate::fotos::*;
-    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap(); let e = format!("http://{}", l.local_addr().unwrap()); let b = e.clone();
-    let api = move |Query(q): Query<HashMap<String, String>>| { let e = b.clone(); async move {
-        let (mut p, mut r) = (vec![], vec![]);
-        for t in q["titles"].split('|') {
-            let u = if t == "File:Drax portrait.png" { "http://mau.exemplo/x".to_string() } else if t == "File:Groot portrait.png" { format!("{e}/lixo") } else { format!("{e}/img") };
-            if t == "File:Quake portrait.png" { p.push(json!({ "title": t, "missing": true })); continue }
-            let t = if t == "File:Loki portrait.png" { r.push(json!({ "from": t, "to": "File:Outro.png" })); "File:Outro.png" } else { t };
-            p.push(json!({ "title": t, "imageinfo": [{ "thumburl": u }] }));
-        }
-        Json(json!({ "query": { "pages": p, "redirects": r } })) } };
-    let f = Router::new().route("/api.php", get(api)).route("/img", get(|| async { b"\x89PNG....".to_vec() })).route("/lixo", get(|| async { "<html>" }));
-    tokio::spawn(async move { axum::serve(l, f).await.unwrap() });
-    let d = std::env::temp_dir().join(format!("ql-fotos-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap(); std::fs::write(d.join("thor.webp"), "minha").unwrap();
-    let o = Origem { wiki: e, anfitriao: "127.0.0.1".into(), pausa: std::time::Duration::ZERO }; let js = std::path::Path::new("../web/dados.js");
-    let total = nomes(&std::fs::read_to_string(js).unwrap()).unwrap().len();
-    let (n, sem) = trazer(&o, js, &d).await.unwrap(); assert_eq!(n, total - 4); assert_eq!(sem, ["Drax (endereço inesperado)", "Groot (não é uma imagem)", "Quake (não existe na wiki)"]);
-    assert_eq!(std::fs::read_to_string(d.join("thor.webp")).unwrap(), "minha");
-    let j: HashMap<String, String> = serde_json::from_slice(&std::fs::read(d.join("lista.json")).unwrap()).unwrap(); assert_eq!(j.len(), total - 3); assert_eq!(j["loki"], "loki.png"); assert_eq!(j["thor"], "thor.webp");
-    assert_eq!(trazer(&o, js, &d).await.unwrap().0, 0); std::fs::remove_dir_all(d).unwrap();
+#[test] fn retratos() {
+    use crate::fotos::*; use std::fs;
+    let d = std::env::temp_dir().join(format!("ql-fotos-{}", std::process::id())); let _ = fs::remove_dir_all(&d); let (de, para) = (d.join("de"), d.join("para")); fs::create_dir_all(&de).unwrap();
+    let js = std::path::Path::new("../web/dados.js"); let png: &[u8] = b"\x89PNG...."; let jpg: &[u8] = b"\xff\xd8\xff....";
+    for (n, b) in [("Doctor_Doom_portrait.png", png), ("Storm (Pyramid X).PNG", png), ("loki.jpeg", jpg), ("Thor.png", b"<html>"), ("Fulano.png", png), ("LEIA-ME.md", b"x")] { fs::write(de.join(n), b).unwrap(); }
+    fs::write(de.join("Hulk.png"), vec![0u8; 1024 * 1024 + 1]).unwrap();
+    let (n, sem) = importar(js, &de, &para).unwrap(); assert_eq!(n, 3); assert_eq!(sem, ["Fulano.png (nome que não conheço)", "Hulk.png (tem mais de 1 MB)", "Thor.png (não é uma imagem)"]);
+    let ler = || serde_json::from_slice::<HashMap<String, String>>(&fs::read(para.join("lista.json")).unwrap()).unwrap();
+    assert_eq!(ler(), HashMap::from([("doctor-doom", "doctor-doom.png"), ("storm-pyramid-x", "storm-pyramid-x.png"), ("loki", "loki.jpg")].map(|(a, b)| (a.into(), b.into()))));
+    assert_eq!(importar(js, &de, &para).unwrap().0, 0);
+    // trocar a imagem por outra, noutro formato
+    std::thread::sleep(std::time::Duration::from_millis(20)); fs::remove_file(de.join("loki.jpeg")).unwrap(); fs::write(de.join("Loki.png"), png).unwrap();
+    assert_eq!(importar(js, &de, &para).unwrap().0, 1); assert_eq!(ler()["loki"], "loki.png"); assert!(!para.join("loki.jpg").exists());
+    assert_eq!(importar(js, &d.join("nada"), &para).unwrap().0, 0); fs::remove_dir_all(d).unwrap();
 }
 #[test] fn nomes_dos_ficheiros() { for n in crate::fotos::nomes(&std::fs::read_to_string("../web/dados.js").unwrap()).unwrap() { println!("SLUG\t{n}\t{}", crate::fotos::slug(&n)); } }

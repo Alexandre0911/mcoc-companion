@@ -51,7 +51,7 @@ Com o servidor a correr e sessão iniciada, o plantel fica também na conta e ap
 
 ## Fotos dos campeões
 
-Os retratos não vão no repositório. O servidor traz os que faltam da Marvel Contest of Champions Wiki, ao arrancar e uma vez por dia. Sem retrato, o campeão aparece com um emblema na cor da classe. A versão para computador usa os retratos do servidor.
+Os retratos não vão no repositório. Põe-nos na pasta [`retratos/`](retratos/LEIA-ME.md) do servidor, com o nome do campeão, e aparecem no minuto seguinte. Sem retrato, o campeão aparece com um emblema na cor da classe. A versão para computador usa os retratos do servidor.
 
 As imagens pertencem à Kabam e à Marvel. Este projeto não tem fins lucrativos, e deve continuar assim enquanto as usar.
 

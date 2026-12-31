@@ -1,14 +1,8 @@
-//! Retratos dos campeões: traz os que faltam da Marvel Contest of Champions Wiki para `DADOS/fotos`.
-//! Imagens postas à mão na pasta (doctor-doom.png, storm-pyramid-x.webp) nunca são substituídas.
-use serde_json::Value;
-use std::{collections::{BTreeMap, HashMap}, fs, path::Path, time::Duration};
+//! Retratos dos campeões: copia os que estão em `RETRATOS` para `DADOS/fotos`, com o nome que a aplicação espera.
+use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, path::{Path, PathBuf}, time::Duration};
 
 type R<T> = Result<T, String>;
-pub struct Origem { pub wiki: String, pub anfitriao: String, pub pausa: Duration }
-impl Origem {
-    pub fn wiki() -> Self { Origem { wiki: "https://marvel-contestofchampions.fandom.com".into(), anfitriao: "static.wikia.nocookie.net".into(), pausa: Duration::from_millis(150) } }
-}
-const MAX: usize = 1024 * 1024;
+const MAX: u64 = 1024 * 1024;
 
 /// Tem de dar o mesmo que `slug` em web/app.js.
 pub fn slug(n: &str) -> String {
@@ -44,60 +38,44 @@ pub fn lista(d: &Path) -> R<usize> {
     fs::create_dir_all(d).map_err(|e| e.to_string())?;
     let l = na_pasta(d)?; gravar(&d.join("lista.json"), &serde_json::to_vec(&l).unwrap())?; Ok(l.len())
 }
-async fn pedir(h: &reqwest::Client, u: url::Url, max: usize) -> R<Vec<u8>> {
-    for i in 1.. {
-        let e = match h.get(u.clone()).send().await {
-            Ok(mut r) if r.status().is_success() => {
-                let mut b = Vec::new();
-                loop { match r.chunk().await { Ok(Some(c)) => { b.extend_from_slice(&c); if b.len() > max { return Err("ficheiro grande demais".into()) } } Ok(None) => return Ok(b), Err(_) => break "ligação interrompida".to_string() } }
-            }
-            Ok(r) if r.status().is_server_error() || r.status() == 429 => format!("HTTP {}", r.status().as_u16()),
-            Ok(r) => return Err(format!("HTTP {}", r.status().as_u16())),
-            Err(_) => "sem ligação".into(),
-        };
-        if i == 3 { return Err(e) }
-        tokio::time::sleep(Duration::from_secs(2 * i)).await;
+/// Copia as imagens novas ou alteradas. Devolve quantas copiou e as que não serviram, com o motivo.
+pub fn importar(dados_js: &Path, de: &Path, para: &Path) -> R<(usize, Vec<String>)> {
+    lista(para)?;
+    let Ok(pasta) = fs::read_dir(de) else { return Ok((0, vec![])) };
+    let campeoes: BTreeSet<String> = nomes(&fs::read_to_string(dados_js).map_err(|e| e.to_string())?)?.iter().map(|n| slug(n)).collect();
+    let (mut n, mut sem) = (0, vec![]);
+    for f in pasta.flatten() {
+        let nome = f.file_name().to_string_lossy().into_owned();
+        let Some((antes, ext)) = nome.rsplit_once('.') else { continue };
+        if !matches!(ext.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp") { continue }
+        let s = slug(antes); let s = s.strip_suffix("-portrait").unwrap_or(&s);
+        let r = (|| {
+            if !campeoes.contains(s) { return Err("nome que não conheço".to_string()) }
+            let m = fs::metadata(f.path()).map_err(|e| e.to_string())?;
+            if m.len() > MAX { return Err("tem mais de 1 MB".into()) }
+            let destinos = ["png", "jpg", "webp"].map(|x| para.join(format!("{s}.{x}")));
+            let quando = |p: &PathBuf| fs::metadata(p).and_then(|m| m.modified()).ok();
+            if destinos.iter().filter_map(quando).max() >= Some(m.modified().map_err(|e| e.to_string())?) { return Ok(false) }
+            let b = fs::read(f.path()).map_err(|e| e.to_string())?; let x = tipo(&b).ok_or("não é uma imagem")?;
+            for d in &destinos { let _ = fs::remove_file(d); }
+            gravar(&para.join(format!("{s}.{x}")), &b)?; Ok(true)
+        })();
+        match r { Ok(novo) => n += novo as usize, Err(e) => sem.push(format!("{nome} ({e})")) }
     }
-    unreachable!()
+    sem.sort();
+    if n > 0 { lista(para)?; }
+    Ok((n, sem))
 }
-/// Devolve quantos retratos trouxe e os que não conseguiu, com o motivo.
-pub async fn trazer(o: &Origem, dados_js: &Path, d: &Path) -> R<(usize, Vec<String>)> {
-    lista(d)?;
-    let ja = na_pasta(d)?;
-    let falta: Vec<String> = nomes(&fs::read_to_string(dados_js).map_err(|e| e.to_string())?)?.into_iter().filter(|n| !ja.contains_key(&slug(n))).collect();
-    let h = reqwest::Client::builder().timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::none())
-        .user_agent("MCOCCompanionApp/0.4 (https://github.com/Alexandre0911/mcoc-companion)").build().map_err(|e| e.to_string())?;
-    let (mut ok, mut sem) = (0, vec![]);
-    for lote in falta.chunks(40) {
-        let titulo = |n: &str| format!("File:{n} portrait.png");
-        let u = url::Url::parse_with_params(&format!("{}/api.php", o.wiki), [("format", "json"), ("formatversion", "2"), ("action", "query"), ("redirects", "1"), ("prop", "imageinfo"), ("iiprop", "url"), ("iiurlwidth", "200"), ("titles", &lote.iter().map(|n| titulo(n)).collect::<Vec<_>>().join("|"))]).map_err(|e| e.to_string())?;
-        let j: Value = serde_json::from_slice(&pedir(&h, u, 4 * MAX).await?).map_err(|_| "a wiki respondeu outra coisa".to_string())?;
-        let q = &j["query"]; let it = |k: &str| q[k].as_array().cloned().unwrap_or_default();
-        let vai: HashMap<String, String> = it("normalized").iter().chain(&it("redirects")).filter_map(|x| Some((x["from"].as_str()?.into(), x["to"].as_str()?.into()))).collect();
-        let urls: HashMap<String, String> = it("pages").iter().filter_map(|p| { let i = &p["imageinfo"][0]; Some((p["title"].as_str()?.into(), i["thumburl"].as_str().or(i["url"].as_str())?.into())) }).collect();
-        for n in lote {
-            let mut t = titulo(n); for _ in 0..3 { if let Some(x) = vai.get(&t) { t = x.clone() } }
-            let r = async {
-                let u = url::Url::parse(urls.get(&t).ok_or("não existe na wiki")?).map_err(|_| "endereço inválido")?;
-                if u.host_str() != Some(&o.anfitriao) || !(u.scheme() == "https" || o.wiki.starts_with("http://127.0.0.1")) { return Err("endereço inesperado".to_string()) }
-                let b = pedir(&h, u, MAX).await?; let x = tipo(&b).ok_or("não é uma imagem")?;
-                gravar(&d.join(format!("{}.{x}", slug(n))), &b)
-            }.await;
-            match r { Ok(()) => ok += 1, Err(e) => sem.push(format!("{n} ({e})")) }
-            tokio::time::sleep(o.pausa).await;
-        }
-        lista(d)?;
-    }
-    Ok((ok, sem))
-}
-/// Em segundo plano: ao arrancar e uma vez por dia.
-pub async fn manter(dados_js: std::path::PathBuf, d: std::path::PathBuf) {
-    let o = Origem::wiki(); let mut antes = vec![];
+/// Em segundo plano: vê a pasta de minuto a minuto.
+pub async fn manter(dados_js: PathBuf, de: PathBuf, para: PathBuf) {
+    let mut antes = vec![];
     loop {
-        let espera = match trazer(&o, &dados_js, &d).await {
-            Ok((n, sem)) => { if n > 0 { println!("Retratos: {n} novos.") } if !sem.is_empty() && sem != antes { println!("Sem retrato, ficam com o emblema: {}", sem.join(", ")) } antes = sem; 24 }
-            Err(e) => { eprintln!("Retratos: {e}. Tento de novo daqui a uma hora."); 1 }
-        };
-        tokio::time::sleep(Duration::from_secs(espera * 3600)).await;
+        let (a, b, c) = (dados_js.clone(), de.clone(), para.clone());
+        match tokio::task::spawn_blocking(move || importar(&a, &b, &c)).await {
+            Ok(Ok((n, sem))) => { if n > 0 { println!("Retratos: {n} novos.") } if !sem.is_empty() && sem != antes { println!("Imagens que não usei: {}", sem.join(", ")) } antes = sem }
+            Ok(Err(e)) => eprintln!("Retratos: {e}"),
+            Err(e) => eprintln!("Retratos: {e}"),
+        }
+        tokio::time::sleep(Duration::from_secs(60)).await;
     }
 }
