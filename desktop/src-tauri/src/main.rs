@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![forbid(unsafe_code)]
+mod atualizar;
 mod conta;
 mod store;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
@@ -17,12 +18,13 @@ fn main() {
             if let Some(w) = app.get_webview_window("main") { let _ = w.unminimize(); let _ = w.set_focus(); }
         }))
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![save_state, conta::pedir, conta::entrar, conta::servidor])
+        .invoke_handler(tauri::generate_handler![save_state, conta::pedir, conta::entrar, atualizar::procurar, atualizar::atualizar])
         .setup(|app| {
             let file = app.path().app_data_dir()?.join("plantel.json");
             // O ficheiro foi validado como JSON. "<" é escapado para nunca ser lido como HTML.
             let js = store::load(&file).map(|s| format!("window.__QL_FILE__={};", s.replace('<', "\\u003c"))).unwrap_or_default()
-                + &format!("window.__QL_SERVER__={};", serde_json::json!(conta::ler_endereco(app.handle())));
+                + &format!("window.__QL_SERVER__={};", serde_json::json!(conta::servidor().unwrap_or_default()))
+                + &format!("window.__QL_VERSAO__={};", serde_json::json!(env!("CARGO_PKG_VERSION")));
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("Quem levo?").inner_size(1120.0, 820.0).min_inner_size(380.0, 560.0)
                 .initialization_script(&js)

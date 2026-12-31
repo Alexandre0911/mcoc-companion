@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     env_file: servidor/.env
     ports:
-      - "127.0.0.1:8080:8080" # só o próprio aparelho: quem abre à internet é o Cloudflare
+      - "${ESCUTA:-127.0.0.1}:8080:8080" # só o próprio aparelho: quem abre à internet é o Cloudflare
     volumes:
       - dados:/dados
     read_only: true

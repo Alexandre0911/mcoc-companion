@@ -13,7 +13,7 @@ Aplicação para jogadores de Marvel Contest of Champions. Registas o teu plante
 | `web/` | A aplicação: `app.js` tem a interface e o motor, `dados.js` tem os dados do jogo |
 | `servidor/` | Contas com Google ou Discord e plantel sincronizado. [Como instalar](servidor/README.md) |
 | `desktop/` | Versão para computador em Rust, com Tauri 2 |
-| `ferramentas/` | Lista das fotos dos campeões |
+| `ferramentas/` | Traz os retratos dos campeões |
 | `testes/` | Verificação dos dados e medição de memória |
 
 ## Correr
@@ -30,7 +30,11 @@ cargo test --release
 cargo build --release --features custom-protocol
 ```
 
-A compilação copia a interface de `web/`, por isso só se edita lá. O instalador para Windows faz-se com o NSIS: põe `quem-levo.exe` em `desktop/instalador/`, junto com `WebView2Loader.dll`, e corre `makensis instalador.nsi`. A DLL só existe quando se compila para `x86_64-pc-windows-gnu`. Com o compilador da Microsoft não é precisa: retira as linhas dela do `instalador.nsi`.
+O endereço do servidor vai dentro da aplicação: escreve-o em `desktop/src-tauri/servidor.txt` antes de compilar. Quem a instala nunca o vê.
+
+A compilação copia a interface de `web/`, por isso só se edita lá. O instalador para Windows faz-se com o NSIS: põe `quem-levo.exe` em `desktop/instalador/`, junto com `WebView2Loader.dll`, e corre `makensis -DVERSAO=x.y.z instalador.nsi`. A DLL só existe quando se compila para `x86_64-pc-windows-gnu`. Com o compilador da Microsoft não é precisa: retira as linhas dela do `instalador.nsi`.
+
+**Atualizações:** o botão "Procurar atualizações" vê a última release deste repositório. Para lançar uma versão nova, sobe `version` em `desktop/src-tauri/Cargo.toml`, compila, faz o instalador com o mesmo número e cria uma release `vX.Y.Z` com o `Quem-levo-Setup.exe`. A aplicação só aceita ficheiros dessas releases e confere o SHA-256 que o GitHub indica.
 
 **Testes:** `node testes/dados.js` e `python3 testes/memoria.py`.
 
@@ -39,11 +43,19 @@ A compilação copia a interface de `web/`, por isso só se edita lá. O instala
 - Web: no browser, em `localStorage`.
 - Computador: em `%APPDATA%\pt.quemlevo.app\plantel.json`, com a cópia anterior em `plantel.bak`.
 
-Com o servidor a correr e sessão iniciada, o plantel fica também na conta e aparece em todos os aparelhos. Na versão para computador, indica o endereço do servidor em Dados.
+Com o servidor a correr e sessão iniciada, o plantel fica também na conta e aparece em todos os aparelhos.
 
 ## Fotos dos campeões
 
-O repositório não traz fotos: as imagens do jogo pertencem à Kabam e à Marvel. Sem elas, cada campeão tem um emblema com a cor da classe e as iniciais. Se tiveres imagens que possas usar, põe-nas em `web/fotos/` com o nome do campeão, como `doctor-doom.webp`, e corre `node ferramentas/fotos.js`.
+Os retratos não vão no repositório. Traz os que faltam com:
+
+```
+node ferramentas/fotos.js
+```
+
+Vêm da Marvel Contest of Champions Wiki e ficam em `web/fotos/`. Sem retrato, o campeão aparece com um emblema na cor da classe. A versão para computador usa os retratos do servidor.
+
+As imagens pertencem à Kabam e à Marvel. Este projeto não tem fins lucrativos, e deve continuar assim enquanto as usar.
 
 ## Fontes dos dados
 
@@ -53,4 +65,4 @@ O repositório não traz fotos: as imagens do jogo pertencem à Kabam e à Marve
 - Relíquias: [Kabam](https://playcontestofchampions.com/news/dev-diary-statcast-relics/), [Krain & Mirtle](https://krain-mirtle.ru/en/relics) e [MCOC Scout](https://mcocscout.com/relics).
 - Fontes Saira e Saira Condensed: SIL Open Font License, em `web/fonts/`.
 
-Projeto de fãs, sem ligação à Kabam nem à Marvel. Os nomes pertencem aos seus donos.
+Projeto de fãs, sem ligação à Kabam nem à Marvel. As imagens e os nomes dos campeões pertencem à Kabam e à Marvel.

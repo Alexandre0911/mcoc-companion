@@ -24,8 +24,10 @@ pub fn limpar_endereco(s: &str) -> R<String> {
     if o != s.to_lowercase() { return Err("Escreve só o domínio, sem pasta nem nome de utilizador.".into()); }
     Ok(o)
 }
-pub fn ler_endereco(a: &AppHandle) -> String {
-    pasta(a).ok().and_then(|p| fs::read_to_string(p.join("servidor.txt")).ok()).and_then(|s| limpar_endereco(&s).ok()).unwrap_or_default()
+/// Definido por quem compila, em `servidor.txt`. Quem usa a aplicação nunca o vê nem o escreve.
+/// Para testes, `QL_SERVIDOR=http://localhost:8080 cargo run`.
+pub fn servidor() -> R<String> {
+    match limpar_endereco(option_env!("QL_SERVIDOR").unwrap_or(include_str!("../servidor.txt"))) { Ok(s) if !s.is_empty() => Ok(s), _ => Err("As contas ainda não estão disponíveis nesta versão.".into()) }
 }
 
 /// No Windows fica no Gestor de Credenciais, preso ao endereço do servidor que o criou.
@@ -63,17 +65,10 @@ pub fn http(metodo: &str, url: &str, token: Option<&str>, corpo: Option<&str>) -
 }
 
 #[tauri::command(async)]
-pub fn servidor(app: AppHandle, endereco: String) -> R<String> {
-    let s = limpar_endereco(&endereco)?; let p = pasta(&app)?;
-    fs::create_dir_all(&p).and_then(|_| fs::write(p.join("servidor.txt"), &s)).map_err(|e| e.to_string())?;
-    Ok(s)
-}
-
-#[tauri::command(async)]
 pub fn pedir(app: AppHandle, metodo: String, caminho: String, corpo: Option<String>) -> R<Resposta> {
-    if !matches!((metodo.as_str(), caminho.as_str()), ("GET", "/api/eu" | "/api/plantel") | ("PUT", "/api/plantel") | ("POST", "/api/sair") | ("DELETE", "/api/conta")) { return Err("Pedido desconhecido.".into()); }
-    let s = ler_endereco(&app); if s.is_empty() { return Err("Falta o endereço do servidor.".into()); }
-    let t = token::ler(&app, &s);
+    if !matches!((metodo.as_str(), caminho.as_str()), ("GET", "/api/eu" | "/api/plantel" | "/fotos/lista.json") | ("PUT", "/api/plantel") | ("POST", "/api/sair") | ("DELETE", "/api/conta")) { return Err("Pedido desconhecido.".into()); }
+    let s = servidor()?;
+    let t = token::ler(&app, &s).filter(|_| caminho.starts_with("/api/"));
     let r = http(&metodo, &format!("{s}{caminho}"), t.as_deref(), corpo.as_deref())?;
     if r.estado == 200 && matches!(caminho.as_str(), "/api/sair" | "/api/conta") { token::apagar(&app, &s); }
     Ok(r)
@@ -83,7 +78,7 @@ pub fn pedir(app: AppHandle, metodo: String, caminho: String, corpo: Option<Stri
 #[tauri::command(async)]
 pub fn entrar(app: AppHandle, servico: String) -> R<()> {
     if !matches!(servico.as_str(), "google" | "discord") { return Err("Login desconhecido.".into()); }
-    let s = ler_endereco(&app); if s.is_empty() { return Err("Falta o endereço do servidor.".into()); }
+    let s = servidor()?;
     let minha = VEZ.fetch_add(1, Ordering::SeqCst) + 1; // um novo pedido cancela o anterior
     let mut b = [0u8; 32]; getrandom::fill(&mut b).map_err(|e| e.to_string())?;
     let ver = B64.encode(b);
@@ -119,6 +114,7 @@ mod tests {
         assert_eq!(limpar_endereco(" https://mcoc.exemplo.pt/ ").unwrap(), "https://mcoc.exemplo.pt"); assert_eq!(limpar_endereco("").unwrap(), ""); assert_eq!(limpar_endereco("http://localhost:8080").unwrap(), "http://localhost:8080");
         for m in ["http://mcoc.exemplo.pt", "mcoc.exemplo.pt", "https://a.pt/x", "https://u:p@a.pt", "file:///x"] { assert!(limpar_endereco(m).is_err(), "{m}"); }
     }
+    #[test] fn endereco_da_versao() { assert!(limpar_endereco(include_str!("../servidor.txt")).is_ok()); }
     #[test] fn volta_do_browser() {
         let l = TcpListener::bind("127.0.0.1:0").unwrap(); l.set_nonblocking(true).unwrap(); let e = format!("http://{}", l.local_addr().unwrap()); let k = "a".repeat(43); let u = format!("{e}/?codigo={k}");
         let h = std::thread::spawn(move || { assert_eq!(http("GET", &format!("{e}/favicon.ico"), None, None).unwrap().estado, 404); http("GET", &u, None, None).unwrap().estado });

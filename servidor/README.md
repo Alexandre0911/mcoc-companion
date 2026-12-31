@@ -29,9 +29,12 @@ git clone https://github.com/Alexandre0911/mcoc-companion
 cd mcoc-companion
 cp servidor/.env.exemplo servidor/.env
 nano servidor/.env
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app node:22-alpine node ferramentas/fotos.js
 docker compose up -d --build
 docker compose logs
 ```
+
+A linha do `node` traz os retratos dos campeões. Repete-a, e depois a seguinte, quando saírem campeões novos.
 
 No Raspberry, a primeira compilação demora. As seguintes só repetem o que mudou.
 
@@ -40,6 +43,8 @@ No Raspberry, a primeira compilação demora. As seguintes só repetem o que mud
 No Cloudflare Tunnel, acrescenta um Public Hostname com o teu endereço e aponta-o para `http://localhost:8080`.
 
 Se o `cloudflared` também correr em Docker, `localhost` é o próprio contentor dele. Põe os dois na mesma rede e aponta para `http://quem-levo:8080`.
+
+Se o `cloudflared` correr noutro computador da tua rede, escreve `ESCUTA=0.0.0.0` num ficheiro `.env` na raiz do projeto, corre `docker compose up -d` e aponta para `http://IP-DO-SERVIDOR:8080`. Não abras essa porta no router.
 
 ## Manter
 
