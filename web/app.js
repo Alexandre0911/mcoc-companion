@@ -245,29 +245,59 @@ boot();drawAcc();conta();fotos();
 if(DESK)addEventListener('pagehide',()=>dt&&flush());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)me?sync():conta()});setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea'))sync()},45000);
 // Adicionar campeões ao plantel a partir de capturas do ecrã "My Champions". A leitura das imagens está em captura.js.
-let CAP=null,caras=null,obreiro=null,pedidoN=0;const esperaW={};
+let CAP=null,caras=null,pedidoN=0,luz=null;
 // PI típico de cada rank no nível máximo, sem assinatura, aferido com contas reais. Maestrias e assinatura mudam-no, por isso o rank é sempre uma estimativa.
 const PIR={1:[100,190],2:[280,430,620],3:[560,850,1200,1630],4:[1230,1850,2500,3250,4080],5:[2450,3800,5200,6600,8200],6:[6500,9000,10600,12200,14000],7:[15400,19000,22800,27000,31200,35500]};
 function rankPI(s,pi,w,a){if(!pi)return 1;const v=Math.log(pi/(w?(s<4?1.35:1.13):1)/(a?1.2:1));let b=0;PIR[s].forEach((p,i)=>{if(Math.abs(Math.log(p)-v)<Math.abs(Math.log(PIR[s][b])-v))b=i});return b+1}
-function trabalha(m,t=[]){if(!obreiro){obreiro=new Worker(document.querySelector('script[data-captura]').dataset.captura);obreiro.onmessage=e=>{const p=esperaW[e.data.id];delete esperaW[e.data.id];e.data.erro?p[1](new Error(e.data.erro)):p[0](e.data.r)};obreiro.onerror=e=>{for(const k in esperaW){esperaW[k][1](new Error(e.message||'O leitor de capturas não arrancou.'));delete esperaW[k]}obreiro=null;caras=null}}
- return new Promise((a,b)=>{const id=++pedidoN;esperaW[id]=[a,b];obreiro.postMessage({...m,id},t)})}
+// Leitores em paralelo, no máximo em metade dos núcleos, para sobrar processador para o resto do aparelho.
+const quantos=()=>{const n=navigator.hardwareConcurrency||2,m=navigator.deviceMemory||4,tel=!DESK&&matchMedia('(pointer:coarse)').matches;return Math.max(1,Math.min(n>>1,m<=2?1:tel?3:6))};
+function leitor(){const w=new Worker(document.querySelector('script[data-captura]').dataset.captura),esp={};let n=0;
+ w.onmessage=({data:d})=>{const p=esp[d.id];delete esp[d.id];d.erro?p[1](new Error(d.erro)):p[0](d.r)};
+ w.onerror=e=>{w.morto=true;for(const k in esp){esp[k][1](new Error(e.message||'O leitor de capturas parou.'));delete esp[k]}};
+ w.faz=(m,t=[])=>new Promise((a,b)=>{const id=++n;esp[id]=[a,b];w.postMessage({...m,id},t)});return w}
 const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d',{willReadFrequently:true})]};
 // Os retratos da app servem de referência. Carregam-se só quando alguém usa as capturas.
 function carregaCaras(conta){return caras??=(async()=>{if(!Object.keys(FOTOS).length)await fotos();const L=NAMES.filter(n=>FOTOS[slug(n)]),[c,x]=tela(100,100);let feitos=0,i=0;const R=[];
  const um=async()=>{while(i<L.length){const n=L[i++],im=new Image();im.crossOrigin='anonymous';const u=FB+FOTOS[slug(n)];im.src=DESK?u+(u.includes('?')?'&':'?')+'c=1':u;try{await im.decode();x.clearRect(0,0,100,100);x.drawImage(im,0,0,100,100);const d=x.getImageData(0,0,100,100);R.push({n,c:clsOf(n),w:100,h:100,d:d.data})}catch{}conta(++feitos/L.length)}};
  await Promise.all(Array.from({length:8},um));if(R.length<Math.max(50,L.length*.9))throw new Error('Não consegui carregar os retratos dos campeões. Confirma a ligação à internet e tenta outra vez.');
- await trabalha({f:'caras',R},R.map(r=>r.d.buffer))})().catch(e=>{caras=null;throw e})}
+ const w=leitor();try{return await w.faz({f:'caras',R},R.map(r=>r.d.buffer))}finally{w.terminate()}})().catch(e=>{caras=null;throw e})}
 const duvida=q=>q.length<2||q[0].m>70||(q[1].m/q[0].m<1.3&&!(q[0].c!=q[1].c&&q[0].m<45));
-async function lerCapturas(fs){const im=[...fs].filter(f=>f.type.startsWith('image/'));if(!im.length||!CAP||CAP.fase=='ler')return;const c=CAP;c.fase='ler';c.erro='';c.t='A preparar os retratos';c.p=0;drawDlg();
- const diz=(t,p)=>{if(CAP!=c)return;c.t=t;c.p=p;if($('cap-t')){$('cap-t').textContent=t;$('cap-p').value=p}};
- try{await carregaCaras(p=>diz('A preparar os retratos',p*.3));
-  for(let i=0;i<im.length;i++){if(CAP!=c)return;diz(`A ler a captura ${i+1} de ${im.length}`,.3+.7*i/im.length);let b;try{b=await createImageBitmap(im[i])}catch{c.falhas.push(im[i].name+': não consegui abrir a imagem.');continue}
-   const e=Math.min(1,2400/b.width),[t,x]=tela(Math.round(b.width*e),Math.round(b.height*e));x.drawImage(b,0,0,t.width,t.height);b.close();const d=x.getImageData(0,0,t.width,t.height);
-   const r=await trabalha({f:'le',w:t.width,h:t.height,d:d.data,pista:c.passo},[d.data.buffer]);if(!r.cartas.length){c.falhas.push((im[i].name||'Imagem colada')+': não encontrei cartas de campeões.');continue}
-   if(r.cartas.length>4)c.passo=r.passo;c.lidas++;for(const k of r.cartas)junta1(c,k,t)}
+// O que falta ler e o que já se leu ficam neste aparelho até se guardar ou descartar. Se o sistema fechar a app a meio, retoma-se daí.
+const bd=f=>new Promise((a,b)=>{const o=indexedDB.open('mcoc-capturas',1);o.onupgradeneeded=()=>o.result.createObjectStore('x');o.onerror=()=>b(o.error);o.onsuccess=()=>{const t=o.result.transaction('x','readwrite'),r=f(t.objectStore('x'));t.oncomplete=()=>{o.result.close();a(r?.result)};t.onabort=()=>{o.result.close();b(t.error)}}}).catch(()=>null);
+const estadoCap=c=>({pl:c.pl,L:c.L,falhas:c.falhas,passo:c.passo,total:c.total,feitas:c.feitas,tent:c.tent,fila:c.fila.map(({id,nome})=>({id,nome}))});
+const gravaCap=(c,fim)=>{if(CAP==c&&c.solta)return bd(x=>{if(fim)x.delete('f'+fim);x.put(estadoCap(c),'estado')})};
+function guardaCap(){const c=CAP;clearTimeout(guardaCap.t);guardaCap.t=setTimeout(()=>c&&gravaCap(c),400)}
+// só um separador de cada vez trata das capturas guardadas
+const tranca=()=>new Promise(a=>{if(!navigator.locks)return a(()=>{});navigator.locks.request('mcoc-capturas',{ifAvailable:true},l=>l?new Promise(s=>a(s)):a(null)).catch(()=>a(null))});
+async function apagaCap(){const c=CAP;CAP=null;clearTimeout(guardaCap.t);luz?.release().catch(()=>{});luz=null;pilula();if(!c)return;c.leitores.forEach(w=>w.terminate());if(c.solta){await bd(x=>x.clear());c.solta()}}
+const novaCap=o=>({fase:'inicio',L:[],falhas:[],erro:'',passo:0,pl:S.ui.p,fila:[],total:0,feitas:0,tent:0,leitores:[],t:'',p:0,solta:null,...o});
+const aVer=()=>dlg.open&&D?.type=='cap';
+function pilula(){const c=CAP,b=$('capw');b.hidden=!c||aVer()||(c.fase=='inicio'&&!c.erro);if(b.hidden)return;const n=c.L.length;b.classList.toggle('go',c.fase=='rever');b.style.setProperty('--p',c.fase=='ler'?c.p*100+'%':'0%');
+ b.textContent=c.fase=='ler'?c.t:c.fase=='rever'?`${n} ${n==1?'campeão':'campeões'} por confirmar. Ver lista`:c.fase=='parada'?`${c.fila.length} ${c.fila.length==1?'captura':'capturas'} por ler. Continuar`:'Não consegui ler as capturas. Ver'}
+function diz(c,t,p){if(CAP!=c)return;c.t=t;c.p=p;if($('cap-t')&&aVer()){$('cap-t').textContent=t;$('cap-p').value=p}pilula()}
+async function acende(){try{if(CAP?.fase=='ler'&&!document.hidden&&(!luz||luz.released))luz=await navigator.wakeLock?.request('screen')??null}catch{}}
+document.addEventListener('visibilitychange',acende);
+async function lerCapturas(fs){const im=[...fs].filter(f=>f.type.startsWith('image/')),c=CAP;if(!im.length||!c||!['inicio','rever'].includes(c.fase))return;if(c.fase=='inicio')c.pl=S.ui.p;
+ c.falhas=[];c.fila=im.map(b=>({id:++pedidoN,nome:b.name||'Imagem colada',b}));c.total=im.length;c.feitas=0;c.tent=0;const vai=corre(c);
+ c.solta??=await tranca();if(CAP!=c)return c.solta?.();if(c.solta)await bd(x=>{for(const f of c.fila)x.put(f.b,'f'+f.id);x.put(estadoCap(c),'estado')});return vai}
+// sem OffscreenCanvas (browsers antigos) a imagem abre-se na página
+async function le1(w,f,c){try{return await w.faz({f:'le',b:f.b,pista:c.passo})}catch(e){if(e.message!='SEM_TELA')throw e;const b=await createImageBitmap(f.b),z=Math.min(1,2400/b.width,3600/b.height),[t,x]=tela(Math.round(b.width*z),Math.round(b.height*z));x.drawImage(b,0,0,t.width,t.height);const d=x.getImageData(0,0,t.width,t.height);return w.faz({f:'le',d,pista:c.passo},[d.data.buffer])}}
+async function corre(c){c.fase='ler';c.erro='';c.t='A preparar os retratos';c.p=0;if(aVer())drawDlg();pilula();acende();const conta=()=>diz(c,`A ler capturas, ${c.feitas} de ${c.total} prontas`,.1+.9*c.feitas/c.total);
+ try{const refs=await carregaCaras(p=>diz(c,'A preparar os retratos',p*.1));if(CAP!=c)return;conta();const livres=[...c.fila];
+  const um=async()=>{let w=null;const novo=async()=>{w=leitor();c.leitores.push(w);await w.faz({f:'refs',refs})};await novo();
+   while(livres.length&&CAP==c){const f=livres.shift();try{const r=await le1(w,f,c);if(CAP!=c)return;if(r.cartas.length>4)c.passo=r.passo;if(!r.cartas.length)c.falhas.push(f.nome+': não encontrei cartas de campeões.');for(const k of r.cartas)junta1(c,k)}catch{if(CAP!=c)return;c.falhas.push(f.nome+': não consegui ler a imagem.');if(w.morto)await novo()}
+    c.fila=c.fila.filter(x=>x!=f);c.feitas++;c.tent=0;conta();gravaCap(c,f.id)}
+   w.terminate()};
+  await Promise.all(Array.from({length:Math.min(quantos(),livres.length)},um));
  }catch(e){c.erro=e.message}
- if(CAP!=c)return;c.fase=c.L.length?'rever':'inicio';drawDlg();dlg.scrollTop=0}
-function junta1(c,k,t){const[m,x]=tela(72,72),l=80*k.u;x.drawImage(t,k.x-l,k.y-181*k.u,2*l,2*l,0,0,72,72);const n=k.q[0]?.n,d=duvida(k.q)||k.c&&k.q[0].c!=k.c?'n':k.es<.6?'s':'',max=k.b==1;
+ if(CAP!=c)return;c.leitores.forEach(w=>w.terminate());c.leitores=[];c.fase=c.erro&&c.fila.length?'parada':c.L.length?'rever':'inicio';luz?.release().catch(()=>{});luz=null;gravaCap(c);if(aVer()){drawDlg();dlg.scrollTop=0}pilula()}
+async function retoma(){const solta=await tranca();if(!solta)return;const e=await bd(x=>x.get('estado'));if(!e||CAP)return solta();
+ const fila=[];for(const f of e.fila||[]){const b=await bd(x=>x.get('f'+f.id));if(b)fila.push({...f,b})}if(CAP)return solta();
+ if(!fila.length&&!e.L?.length){await bd(x=>x.clear());return solta()}
+ pedidoN=Math.max(pedidoN,0,...e.L.map(z=>z.id),...fila.map(f=>f.id));const c=CAP=novaCap({...e,fila,solta,pl:S.ps[e.pl]?e.pl:0,tent:(e.tent||0)+1});await gravaCap(c);
+ // se já falhou várias vezes seguidas sem avançar, espera que a pessoa mande continuar
+ if(fila.length&&c.tent<3)corre(c);else{c.fase=fila.length?'parada':'rever';pilula()}}
+function junta1(c,k){const[m,x]=tela(72,72);x.putImageData(new ImageData(k.f,72,72),0,0);const n=k.q[0]?.n,d=duvida(k.q)||k.c&&k.q[0].c!=k.c?'n':k.es<.6?'s':'',max=k.b==1;
  const e={id:++pedidoN,n:n||'',s:k.s,w:k.w,a:k.a==1&&MAXA[k.s]?1:0,pi:k.pi,max,r:max?MAXR[k.s]:rankPI(k.s,k.pi,k.w,k.a==1),al:k.q.slice(0,4).map(q=>q.n),d,on:!d,m:k.q[0]?.m??999,tocado:false,f:m.toDataURL('image/jpeg',.8)};
  // o mesmo campeão em duas capturas (as filas repetem-se ao deslizar): fica a leitura que tem o PI, ou a mais segura
  const i=c.L.findIndex(z=>z.n==e.n&&z.s==e.s&&!z.d&&!d);if(i>=0){const z=c.L[i];if(!z.tocado&&(!z.pi&&e.pi||!!z.pi==!!e.pi&&e.m<z.m))c.L[i]=e;return}c.L.push(e);jaTem(e)}
@@ -280,34 +310,37 @@ const linhaCap=e=>`<li class="cap${e.on?'':' off'}" id="cap-${e.id}"><label clas
 <div class="cn">${e.ed?`<label>Estrelas<select data-caps="${e.id}">${rng(1,7).map(s=>opt(s,s+'★',e.s)).join('')}</select></label><label>Campeão<input list="dl-c" id="cap-n-${e.id}" data-capn="${e.id}" value="${E(e.n)}" autocomplete="off"></label>${e.al.length?`<span class="row">${e.al.map(n=>`<button data-act="capes" data-i="${e.id}" data-n="${E(n)}">${E(n)}</button>`).join('')}</span>`:''}`:`<b>${E(e.n||'Não reconheci')}</b><span class="small dim">${e.s}★${e.w?', despertado':''}${e.a?', ascendido':''}${e.pi?`, PI ${e.pi.toLocaleString('en-US')}`:''}</span>${e.d?`<span class="small av">Confirma ${e.d=='s'?'as estrelas':'se é este campeão'}</span>`:''}<button class="x" data-act="capn" data-i="${e.id}">Corrigir</button>`}</div>
 <div class="cr"><span class="small dim">${e.max?'Rank máximo':e.ja&&!e.tocado?'Rank que já tinhas':e.tocado?'Rank':e.pi?'Rank estimado':'Sem PI à vista, escolhe o rank'}</span><div class="seg" role="group" aria-label="Rank de ${E(e.n)}">${rng(1,MAXR[e.s]).map(r=>`<button data-act="capr" data-i="${e.id}" data-v="${r}" aria-pressed="${e.r==r}">${r}</button>`).join('')}</div></div></li>`;
 function contaCap(){const n=CAP.L.filter(e=>e.on&&muda(e)).length;return[n,n?`Guardar ${n} ${n==1?'campeão':'campeões'}`:'Nada para guardar']}
-function desenhaCap(){const c=CAP;if(c.fase=='ler')return`<h2 id="dlg-h">Adicionar por capturas</h2><p id="cap-t" role="status" style="margin:16px 0 8px">${E(c.t)}</p><progress id="cap-p" max="1" value="${c.p}" aria-labelledby="cap-t"></progress><div class="row" style="margin-top:20px"><button data-act="close">Cancelar</button></div>`;
+function desenhaCap(){const c=CAP;if(c.fase=='ler')return`<h2 id="dlg-h">Adicionar por capturas</h2><p id="cap-t" role="status" style="margin:16px 0 8px">${E(c.t)}</p><progress id="cap-p" max="1" value="${c.p}" aria-labelledby="cap-t"></progress><p class="small dim" style="margin-top:14px">Podes fechar esta janela e continuar a usar a app. Se saíres da app, a leitura pode parar, e continua quando voltares.</p><div class="row" style="margin-top:20px"><button class="go" data-act="close">Continuar a usar a app</button><button data-act="capx">Cancelar leitura</button></div>`;
  const falhas=(c.erro?`<p class="av" role="alert">${E(c.erro)}</p>`:'')+(c.falhas.length?`<ul class="small av">${c.falhas.map(f=>`<li>${E(f)}</li>`).join('')}</ul>`:''),escolhe=(t,go)=>`<label class="btn${go?' go':''}">${t}<input type="file" id="cap-f" accept="image/*" multiple></label>`;
- if(c.fase=='inicio')return`<h2 id="dlg-h">Adicionar por capturas</h2><ol class="passos"><li>No jogo, abre <b>My Champions</b>.</li><li>Tira uma captura do ecrã, desliza até às cartas seguintes e repete.</li><li>Escolhe aqui todas as capturas de uma vez. Cada carta tem de mostrar o PI, o número por baixo do nome.</li></ol>${falhas}<div class="solta">${escolhe('Escolher capturas',1)}<span class="small dim">Também podes arrastá-las para aqui ou colá-las com Ctrl+V.</span></div><p class="small dim" style="margin:14px 0">As capturas são lidas neste aparelho e não são enviadas a ninguém. Os campeões entram em "${E(nomeP())}", e vês a lista antes de guardar.</p><div class="row"><button data-act="close">Cancelar</button></div>`;
+ if(c.fase=='parada')return`<h2 id="dlg-h">${c.fila.length} ${c.fila.length==1?'captura':'capturas'} por ler</h2><p style="margin:12px 0">A leitura ficou a meio.</p>${falhas}<div class="row" style="margin-top:20px"><button class="go" data-act="capcont">Continuar</button><button data-act="capx">Descartar</button></div>`;
+ if(c.fase=='inicio')return`<h2 id="dlg-h">Adicionar por capturas</h2><ol class="passos"><li>No jogo, abre <b>My Champions</b>.</li><li>Tira uma captura do ecrã, desliza até às cartas seguintes e repete.</li><li>Escolhe aqui todas as capturas de uma vez. Cada carta tem de mostrar o PI, o número por baixo do nome.</li></ol>${falhas}<div class="solta">${escolhe('Escolher capturas',1)}<span class="small dim">Também podes arrastá-las para aqui ou colá-las com Ctrl+V.</span></div><p class="small dim" style="margin:14px 0">As capturas são lidas neste aparelho e não são enviadas a ninguém. Ficam guardadas nele só até serem lidas. Os campeões entram em "${E(nomeP())}", e vês a lista antes de guardar.</p><div class="row"><button data-act="close">Cancelar</button></div>`;
  const ord=(a,b)=>b.s-a.s||b.pi-a.pi||a.n.localeCompare(b.n),d=c.L.filter(e=>e.d||!e.n).sort(ord),iguais=c.L.filter(e=>!e.d&&e.n&&e.ja&&!muda(e)&&!e.tocado),resto=c.L.filter(e=>!d.includes(e)&&!iguais.includes(e)).sort(ord),[n,bt]=contaCap();
  const grupos=[...new Set(resto.map(e=>e.s))].map(s=>{const g=resto.filter(e=>e.s==s);return`<section><div class="head"><h3>${s}★ <span class="dim">${g.length}</span></h3><div class="seg" role="group" aria-label="Rank de todos os ${s}★"><span class="small dim">Todos no rank</span>${rng(1,MAXR[s]).map(r=>`<button data-act="capt" data-s="${s}" data-v="${r}">${r}</button>`).join('')}</div></div><ul class="caps">${g.map(linhaCap).join('')}</ul></section>`}).join('');
  return`<h2 id="dlg-h">${c.L.length} ${c.L.length==1?'campeão encontrado':'campeões encontrados'}</h2><p class="small" style="margin:8px 0">O jogo não mostra o rank nestas cartas. Calculei-o pelo PI, por isso confirma-o. Se corrigires um, acerto também os que têm PI acima ou abaixo dele.</p>${falhas}
  ${d.length?`<section><h3>Por confirmar <span class="dim">${d.length}</span></h3><ul class="caps">${d.map(linhaCap).join('')}</ul></section>`:''}${grupos}${iguais.length?`<details><summary>${iguais.length} já no plantel, sem alterações</summary><p class="small dim">${E(iguais.map(e=>`${e.n} ${e.s}★`).join(', '))}</p></details>`:''}
- <div class="barra"><button class="go" id="cap-ok" data-act="capok"${n?'':' disabled'}>${bt}</button>${escolhe('Juntar mais')}<button data-act="close">Cancelar</button></div>`}
-function refazCap(){const y=dlg.scrollTop;drawDlg();dlg.scrollTop=y}
+ <div class="barra"><button class="go" id="cap-ok" data-act="capok"${n?'':' disabled'}>${bt}</button>${escolhe('Juntar mais')}<button data-act="capx">Descartar</button></div>`}
+function refazCap(){guardaCap();const y=dlg.scrollTop;drawDlg();dlg.scrollTop=y}
 const umaCap=i=>CAP?.L.find(e=>e.id==i);
-function botaoCap(){const[n,t]=contaCap();$('cap-ok').textContent=t;$('cap-ok').disabled=!n}
+function botaoCap(){guardaCap();const[n,t]=contaCap();$('cap-ok').textContent=t;$('cap-ok').disabled=!n}
 function nomeCap(e,n){e.n=n;e.d='';e.ed=false;e.on=true;e.ja=false;const o=CAP.L.find(z=>z!=e&&!z.d&&z.n==n&&z.s==e.s);if(o)CAP.L=CAP.L.filter(z=>z!=o);if(!e.tocado)e.r=e.max?MAXR[e.s]:rankPI(e.s,e.pi,e.w,e.a);jaTem(e);refazCap();$('cap-'+e.id)?.scrollIntoView({block:'nearest'})}
 Object.assign(A,{
- porcap(){CAP={fase:'inicio',L:[],falhas:[],erro:'',lidas:0,passo:0};dlg.classList.add('largo');open({type:'cap'})},
+ porcap(){const c=CAP??=novaCap();if(c.fase!='inicio'&&S.ui.p!=c.pl){S.ui.p=c.pl;sel=null;keep();redraw()}c.L.forEach(jaTem);dlg.classList.add('largo');open({type:'cap'});pilula()},
+ capx(){apagaCap();dlg.close()},capcont(){CAP.tent=0;corre(CAP)},
  capn(b){const e=umaCap(b.dataset.i);e.ed=true;refazCap();$('cap-n-'+e.id).select()},
  'capes'(b){nomeCap(umaCap(b.dataset.i),b.dataset.n)},
  capr(b){const e=umaCap(b.dataset.i);e.r=+b.dataset.v;e.tocado=true;e.max=false;if(e.n&&!e.d)e.on=true;const n=propaga(e);refazCap();$('cap-'+e.id)?.querySelector(`[data-act=capr][data-v="${e.r}"]`)?.focus({preventScroll:true});if(n)$('cap-'+e.id).querySelector('.cr .small').textContent=`Acertei mais ${n}`},
  capt(b){for(const e of CAP.L)if(e.s==+b.dataset.s&&!e.d&&e.n){e.r=+b.dataset.v;e.tocado=true;e.max=false}refazCap()},
- capok(){const L=CAP.L.filter(e=>e.on&&e.n&&muda(e)),i=S.ui.p,antes=S.ro.map(e=>({...e})),era=S.sample,re=S.re;if(era){S.ro=[];S.re=[]}touch();let novos=0;
+ capok(){const L=CAP.L.filter(e=>e.on&&e.n&&muda(e)),i=S.ui.p,antes=S.ro.map(e=>({...e})),era=S.sample,re=S.re;apagaCap();if(era){S.ro=[];S.re=[]}touch();let novos=0;
   for(const e of L){const x=S.ro.find(z=>z.n==e.n&&z.s==e.s);if(x){x.r=e.r;if(e.w&&!x.w){x.w=1;x.g=1}x.a=Math.max(x.a,e.a)}else{novos++;S.ro.push({n:e.n,s:e.s,r:e.r,a:e.a,w:e.w,g:e.w?1:0})}}
   sel=null;S.ui.all=0;const nv=new Set(L.map(KE)),t=[novos?`${novos} ${novos==1?'adicionado':'adicionados'}`:'',L.length-novos?`${L.length-novos} ${L.length-novos==1?'atualizado':'atualizados'}`:''].filter(Boolean).join(', ');done();
   toast(t+'.',()=>{const p=S.ps[i],h=new Map(antes.map(e=>[KE(e),e]));if(era){p.ro=antes;p.re=re;S.sample=era;return}p.ro=p.ro.filter(e=>!nv.has(KE(e))||h.has(KE(e))).map(e=>nv.has(KE(e))?h.get(KE(e)):e)})}
 });
-dlg.addEventListener('close',()=>{CAP=null;dlg.classList.remove('largo')});
+dlg.addEventListener('close',()=>{dlg.classList.remove('largo');if(CAP?.fase=='inicio')apagaCap();else pilula()});
 dlg.addEventListener('change',ev=>{const t=ev.target;if(t.id=='cap-f')return void lerCapturas(t.files);if(t.dataset.caps){const e=umaCap(t.dataset.caps);e.s=+t.value;e.a=e.a&&MAXA[e.s]?1:0;e.tocado=false;return nomeCap(e,e.n)}if(t.dataset.capn){const n=NAMES.find(x=>norm(x)==norm(t.value));if(n)nomeCap(umaCap(t.dataset.capn),n);return}if(t.dataset.cap){const e=umaCap(t.dataset.cap);e.on=t.checked;if(e.on&&e.d){e.d='';jaTem(e)}$('cap-'+e.id).classList.toggle('off',!e.on);botaoCap()}});
 dlg.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.capn){const e=umaCap(t.dataset.capn),n=NAMES.find(x=>norm(x)==norm(t.value));if(n&&n!=e.n&&(ev.inputType=='insertReplacementText'||!NAMES.some(x=>x!=n&&norm(x).startsWith(norm(n)))))nomeCap(e,n)}});
-document.addEventListener('paste',ev=>{if(!CAP||CAP.fase=='ler')return;const f=[...ev.clipboardData.files];if(f.length){ev.preventDefault();lerCapturas(f)}});
-for(const t of['dragover','drop'])document.addEventListener(t,ev=>{if(!ev.dataTransfer?.types.includes('Files'))return;ev.preventDefault();if(t=='drop'&&CAP)lerCapturas(ev.dataTransfer.files)});
+document.addEventListener('paste',ev=>{if(!aVer())return;const f=[...ev.clipboardData.files];if(f.length){ev.preventDefault();lerCapturas(f)}});
+for(const t of['dragover','drop'])document.addEventListener(t,ev=>{if(!ev.dataTransfer?.types.includes('Files'))return;ev.preventDefault();if(t=='drop'&&aVer())lerCapturas(ev.dataTransfer.files)});
+retoma();
 {const d=document.createElement('datalist');d.id='dl-c';d.innerHTML=NAMES.map(n=>`<option value="${E(n)}">`).join('');document.body.append(d)}
 window.__t={fit,get CAP(){return CAP},bestTeam,get S(){return S},MS,CH,go};
 }
