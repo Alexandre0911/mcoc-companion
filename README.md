@@ -40,7 +40,7 @@ A compilação copia a interface de `web/`, por isso só se edita lá. O instala
 
 **Atualizações:** o botão "Procurar atualizações" vê a release com o número mais alto deste repositório, incluindo as pre-releases. Para lançar uma versão nova, sobe `version` em `desktop/src-tauri/Cargo.toml`, compila, faz o instalador com o mesmo número e cria uma release `vX.Y.Z` com o `MCOC-Companion-App-Setup.exe`. A aplicação só aceita ficheiros dessas releases e confere o SHA-256 que o GitHub indica.
 
-**Adicionar por capturas:** lê-se o ecrã "My Champions" do jogo no próprio aparelho, sem enviar a imagem. O campeão é reconhecido pelo retrato, por comparação com os de `/fotos`, e um campeão sem retrato não é reconhecido. As estrelas, o despertar, a ascensão e o PI leem-se da carta. O rank não aparece na carta: é estimado pelo PI, com a tabela `PIR` de `app.js`, exceto quando a carta mostra que já está no máximo.
+**Adicionar por capturas:** lê-se o ecrã "My Champions" do jogo no próprio aparelho, sem enviar a imagem. O campeão é reconhecido pelo retrato, por comparação com os de `/fotos`, e um campeão sem retrato não é reconhecido. As estrelas, o despertar, a ascensão e o PI leem-se da carta. O rank não aparece na carta: é estimado pelo PI, com a tabela `PIR` de `app.js`, exceto quando a carta mostra que já está no máximo. Nos 7★ conta-se com o nível da ascensão (8% por nível), e um rank 5 com assinatura alta tem o PI de um rank 6, por isso pede-se confirmação.
 
 **Testes:** `node testes/dados.js` e `python3 testes/memoria.py`.
 

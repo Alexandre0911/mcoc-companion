@@ -248,7 +248,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)me?sync():
 let CAP=null,caras=null,pedidoN=0,luz=null;
 // PI típico de cada rank no nível máximo, sem assinatura, aferido com contas reais. Maestrias e assinatura mudam-no, por isso o rank é sempre uma estimativa.
 const PIR={1:[100,190],2:[280,430,620],3:[560,850,1200,1630],4:[1230,1850,2500,3250,4080],5:[2450,3800,5200,6600,8200],6:[6500,9000,10600,12200,14000],7:[15400,19000,22800,27000,31200,35500]};
-function rankPI(s,pi,w,a){if(!pi)return 1;const v=Math.log(pi/(w?(s<4?1.35:1.13):1)/(a?1.2:1));let b=0;PIR[s].forEach((p,i)=>{if(Math.abs(Math.log(p)-v)<Math.abs(Math.log(PIR[s][b])-v))b=i});return b+1}
+// quanto sobe o PI com a ascensão: nos 7★ são 8% por nível, nos outros há um só nível
+const subida=(s,a)=>a?s==7?1+.08*a:{4:1.3,5:1.2,6:1.22}[s]||1:1;
+// um 7★ rank 5 despertado chega aqui só com a assinatura, por isso abaixo disto não dá para o distinguir de um rank 6
+const R5S200=44000;
+function rankPI(s,pi,w,a){if(!pi)return 1;const b=pi/subida(s,a);if(s==7&&w&&b>R5S200)return 6;const v=Math.log(b/(w?(s<4?1.35:1.13):1)),L=s==7&&w?PIR[7].slice(0,5):PIR[s];let m=0;L.forEach((p,i)=>{if(Math.abs(Math.log(p)-v)<Math.abs(Math.log(L[m])-v))m=i});return m+1}
+const ambiguo=e=>{const b=e.pi/subida(e.s,e.a);return e.s==7&&e.w&&!e.tocado&&!e.ja&&b>31500&&b<=R5S200};
+const estima=e=>{if(!e.tocado)e.r=e.max?MAXR[e.s]:rankPI(e.s,e.pi,e.w,e.a)};
 // Leitores em paralelo, no máximo em metade dos núcleos, para sobrar processador para o resto do aparelho.
 const quantos=()=>{const n=navigator.hardwareConcurrency||2,m=navigator.deviceMemory||4,tel=!DESK&&matchMedia('(pointer:coarse)').matches;return Math.max(1,Math.min(n>>1,m<=2?1:tel?3:6))};
 function leitor(){const w=new Worker(document.querySelector('script[data-captura]').dataset.captura),esp={};let n=0;
@@ -297,18 +303,18 @@ async function retoma(){const solta=await tranca();if(!solta)return;const e=awai
  pedidoN=Math.max(pedidoN,0,...e.L.map(z=>z.id),...fila.map(f=>f.id));const c=CAP=novaCap({...e,fila,solta,pl:S.ps[e.pl]?e.pl:0,tent:(e.tent||0)+1});await gravaCap(c);
  // se já falhou várias vezes seguidas sem avançar, espera que a pessoa mande continuar
  if(fila.length&&c.tent<3)corre(c);else{c.fase=fila.length?'parada':'rever';pilula()}}
-function junta1(c,k){const[m,x]=tela(72,72);x.putImageData(new ImageData(k.f,72,72),0,0);const n=k.q[0]?.n,d=duvida(k.q)||k.c&&k.q[0].c!=k.c?'n':k.es<.6?'s':'',max=k.b==1;
- const e={id:++pedidoN,n:n||'',s:k.s,w:k.w,a:k.a==1&&MAXA[k.s]?1:0,pi:k.pi,max,r:max?MAXR[k.s]:rankPI(k.s,k.pi,k.w,k.a==1),al:k.q.slice(0,4).map(q=>q.n),d,on:!d,m:k.q[0]?.m??999,tocado:false,f:m.toDataURL('image/jpeg',.8)};
+function junta1(c,k){const[m,x]=tela(72,72);x.putImageData(new ImageData(k.f,72,72),0,0);const n=k.q[0]?.n,d=duvida(k.q)||k.c&&k.q[0].c!=k.c?'n':k.es<.6?'s':'',max=k.b==1&&k.s!=7,a=MAXA[k.s]?Math.min(Math.max(k.a,0),MAXA[k.s]):0;
+ const e={id:++pedidoN,n:n||'',s:k.s,w:k.w,a,ad:a>0&&k.s==7&&!k.ac,pi:k.pi,max,r:max?MAXR[k.s]:rankPI(k.s,k.pi,k.w,a),al:k.q.slice(0,4).map(q=>q.n),d,on:!d,m:k.q[0]?.m??999,tocado:false,f:m.toDataURL('image/jpeg',.8)};
  // o mesmo campeão em duas capturas (as filas repetem-se ao deslizar): fica a leitura que tem o PI, ou a mais segura
  const i=c.L.findIndex(z=>z.n==e.n&&z.s==e.s&&!z.d&&!d);if(i>=0){const z=c.L[i];if(!z.tocado&&(!z.pi&&e.pi||!!z.pi==!!e.pi&&e.m<z.m))c.L[i]=e;return}c.L.push(e);jaTem(e)}
 const meu=e=>S.sample?null:S.ro.find(x=>x.n==e.n&&x.s==e.s);
-function jaTem(e){const x=meu(e);e.ja=!!x;if(x&&!e.tocado){e.r=e.max?Math.max(x.r,MAXR[e.s]):x.r}return e}
-const muda=e=>{const x=meu(e);return!x||x.r!=e.r||(e.w&&!x.w)||e.a>x.a};
+function jaTem(e){const x=meu(e);e.ja=!!x;if(x&&e.a>0&&!x.a&&!e.tocado){e.ja=false;e.sobe=true;estima(e);return e}if(x&&!e.tocado){e.r=e.max?Math.max(x.r,MAXR[e.s]):x.r}return e}
+const muda=e=>{const x=meu(e);return!x||x.r!=e.r||(e.w&&!x.w)||(e.at?e.a!=x.a:e.a>x.a)};
 // a correção de um rank vale para os que têm PI igual ou mais alto (ou mais baixo), nas mesmas condições
 function propaga(e){if(!e.pi)return 0;let n=0;for(const z of CAP.L){if(z==e||z.tocado||z.max||z.ja||z.s!=e.s||z.w!=e.w||z.a!=e.a||!z.pi)continue;const r=z.pi>=e.pi&&z.r<e.r||z.pi<=e.pi&&z.r>e.r?e.r:z.r;if(r!=z.r){z.r=r;n++}}return n}
 const linhaCap=e=>`<li class="cap${e.on?'':' off'}" id="cap-${e.id}"><label class="cx"><input type="checkbox" data-cap="${e.id}"${e.on?' checked':''}${e.n?'':' disabled'} aria-label="Adicionar ${E(e.n||'campeão por identificar')}"></label><img src="${e.f}" alt="" width="56" height="56">
-<div class="cn">${e.ed?`<label>Estrelas<select data-caps="${e.id}">${rng(1,7).map(s=>opt(s,s+'★',e.s)).join('')}</select></label><label>Campeão<input list="dl-c" id="cap-n-${e.id}" data-capn="${e.id}" value="${E(e.n)}" autocomplete="off"></label>${e.al.length?`<span class="row">${e.al.map(n=>`<button data-act="capes" data-i="${e.id}" data-n="${E(n)}">${E(n)}</button>`).join('')}</span>`:''}`:`<b>${E(e.n||'Não reconheci')}</b><span class="small dim">${e.s}★${e.w?', despertado':''}${e.a?', ascendido':''}${e.pi?`, PI ${e.pi.toLocaleString('en-US')}`:''}</span>${e.d?`<span class="small av">Confirma ${e.d=='s'?'as estrelas':'se é este campeão'}</span>`:''}<button class="x" data-act="capn" data-i="${e.id}">Corrigir</button>`}</div>
-<div class="cr"><span class="small dim">${e.max?'Rank máximo':e.ja&&!e.tocado?'Rank que já tinhas':e.tocado?'Rank':e.pi?'Rank estimado':'Sem PI à vista, escolhe o rank'}</span><div class="seg" role="group" aria-label="Rank de ${E(e.n)}">${rng(1,MAXR[e.s]).map(r=>`<button data-act="capr" data-i="${e.id}" data-v="${r}" aria-pressed="${e.r==r}">${r}</button>`).join('')}</div></div></li>`;
+<div class="cn">${e.ed?`<label>Estrelas<select data-caps="${e.id}">${rng(1,7).map(s=>opt(s,s+'★',e.s)).join('')}</select></label><label>Campeão<input list="dl-c" id="cap-n-${e.id}" data-capn="${e.id}" value="${E(e.n)}" autocomplete="off"></label>${e.al.length?`<span class="row">${e.al.map(n=>`<button data-act="capes" data-i="${e.id}" data-n="${E(n)}">${E(n)}</button>`).join('')}</span>`:''}`:`<b>${E(e.n||'Não reconheci')}</b><span class="small dim">${e.s}★${e.w?', despertado':''}${e.a?e.s==7?`, ascensão ${e.a}`:', ascendido':''}${e.pi?`, PI ${e.pi.toLocaleString('en-US')}`:''}</span>${e.d?`<span class="small av">Confirma ${e.d=='s'?'as estrelas':'se é este campeão'}</span>`:''}${e.ad?'<span class="small av">Confirma o nível da ascensão</span>':''}${ambiguo(e)?'<span class="small av">Com este PI tanto pode ser rank 5 como 6</span>':''}<button class="x" data-act="capn" data-i="${e.id}">Corrigir</button>`}</div>
+<div class="cr">${e.s==7||e.ed&&MAXA[e.s]?`<label>Ascensão<select data-capa="${e.id}">${rng(0,MAXA[e.s]).map(a=>opt(a,a?e.s==7?'Nível '+a:'Ascendido':'Sem ascensão',e.a)).join('')}</select></label>`:''}<span class="small dim">${e.max?'Rank máximo':e.ja&&!e.tocado?'Rank que já tinhas':e.tocado?'Rank':e.pi?'Rank estimado':'Sem PI à vista, escolhe o rank'}</span><div class="seg" role="group" aria-label="Rank de ${E(e.n)}">${rng(1,MAXR[e.s]).map(r=>`<button data-act="capr" data-i="${e.id}" data-v="${r}" aria-pressed="${e.r==r}">${r}</button>`).join('')}</div></div></li>`;
 function contaCap(){const n=CAP.L.filter(e=>e.on&&muda(e)).length;return[n,n?`Guardar ${n} ${n==1?'campeão':'campeões'}`:'Nada para guardar']}
 function desenhaCap(){const c=CAP;if(c.fase=='ler')return`<h2 id="dlg-h">Adicionar por capturas</h2><p id="cap-t" role="status" style="margin:16px 0 8px">${E(c.t)}</p><progress id="cap-p" max="1" value="${c.p}" aria-labelledby="cap-t"></progress><p class="small dim" style="margin-top:14px">Podes fechar esta janela e continuar a usar a app. Se saíres da app, a leitura pode parar, e continua quando voltares.</p><div class="row" style="margin-top:20px"><button class="go" data-act="close">Continuar a usar a app</button><button data-act="capx">Cancelar leitura</button></div>`;
  const falhas=(c.erro?`<p class="av" role="alert">${E(c.erro)}</p>`:'')+(c.falhas.length?`<ul class="small av">${c.falhas.map(f=>`<li>${E(f)}</li>`).join('')}</ul>`:''),escolhe=(t,go)=>`<label class="btn${go?' go':''}">${t}<input type="file" id="cap-f" accept="image/*" multiple></label>`;
@@ -322,7 +328,7 @@ function desenhaCap(){const c=CAP;if(c.fase=='ler')return`<h2 id="dlg-h">Adicion
 function refazCap(){guardaCap();const y=dlg.scrollTop;drawDlg();dlg.scrollTop=y}
 const umaCap=i=>CAP?.L.find(e=>e.id==i);
 function botaoCap(){guardaCap();const[n,t]=contaCap();$('cap-ok').textContent=t;$('cap-ok').disabled=!n}
-function nomeCap(e,n){e.n=n;e.d='';e.ed=false;e.on=true;e.ja=false;const o=CAP.L.find(z=>z!=e&&!z.d&&z.n==n&&z.s==e.s);if(o)CAP.L=CAP.L.filter(z=>z!=o);if(!e.tocado)e.r=e.max?MAXR[e.s]:rankPI(e.s,e.pi,e.w,e.a);jaTem(e);refazCap();$('cap-'+e.id)?.scrollIntoView({block:'nearest'})}
+function nomeCap(e,n){e.n=n;e.d='';e.ed=false;e.on=true;e.ja=false;const o=CAP.L.find(z=>z!=e&&!z.d&&z.n==n&&z.s==e.s);if(o)CAP.L=CAP.L.filter(z=>z!=o);estima(e);jaTem(e);refazCap();$('cap-'+e.id)?.scrollIntoView({block:'nearest'})}
 Object.assign(A,{
  porcap(){const c=CAP??=novaCap();if(c.fase!='inicio'&&S.ui.p!=c.pl){S.ui.p=c.pl;sel=null;keep();redraw()}c.L.forEach(jaTem);dlg.classList.add('largo');open({type:'cap'});pilula()},
  capx(){apagaCap();dlg.close()},capcont(){CAP.tent=0;corre(CAP)},
@@ -331,12 +337,12 @@ Object.assign(A,{
  capr(b){const e=umaCap(b.dataset.i);e.r=+b.dataset.v;e.tocado=true;e.max=false;if(e.n&&!e.d)e.on=true;const n=propaga(e);refazCap();$('cap-'+e.id)?.querySelector(`[data-act=capr][data-v="${e.r}"]`)?.focus({preventScroll:true});if(n)$('cap-'+e.id).querySelector('.cr .small').textContent=`Acertei mais ${n}`},
  capt(b){for(const e of CAP.L)if(e.s==+b.dataset.s&&!e.d&&e.n){e.r=+b.dataset.v;e.tocado=true;e.max=false}refazCap()},
  capok(){const L=CAP.L.filter(e=>e.on&&e.n&&muda(e)),i=S.ui.p,antes=S.ro.map(e=>({...e})),era=S.sample,re=S.re;apagaCap();if(era){S.ro=[];S.re=[]}touch();let novos=0;
-  for(const e of L){const x=S.ro.find(z=>z.n==e.n&&z.s==e.s);if(x){x.r=e.r;if(e.w&&!x.w){x.w=1;x.g=1}x.a=Math.max(x.a,e.a)}else{novos++;S.ro.push({n:e.n,s:e.s,r:e.r,a:e.a,w:e.w,g:e.w?1:0})}}
+  for(const e of L){const x=S.ro.find(z=>z.n==e.n&&z.s==e.s);if(x){x.r=e.r;if(e.w&&!x.w){x.w=1;x.g=1}x.a=e.at?e.a:Math.max(x.a,e.a)}else{novos++;S.ro.push({n:e.n,s:e.s,r:e.r,a:e.a,w:e.w,g:e.w?1:0})}}
   sel=null;S.ui.all=0;const nv=new Set(L.map(KE)),t=[novos?`${novos} ${novos==1?'adicionado':'adicionados'}`:'',L.length-novos?`${L.length-novos} ${L.length-novos==1?'atualizado':'atualizados'}`:''].filter(Boolean).join(', ');done();
   toast(t+'.',()=>{const p=S.ps[i],h=new Map(antes.map(e=>[KE(e),e]));if(era){p.ro=antes;p.re=re;S.sample=era;return}p.ro=p.ro.filter(e=>!nv.has(KE(e))||h.has(KE(e))).map(e=>nv.has(KE(e))?h.get(KE(e)):e)})}
 });
 dlg.addEventListener('close',()=>{dlg.classList.remove('largo');if(CAP?.fase=='inicio')apagaCap();else pilula()});
-dlg.addEventListener('change',ev=>{const t=ev.target;if(t.id=='cap-f')return void lerCapturas(t.files);if(t.dataset.caps){const e=umaCap(t.dataset.caps);e.s=+t.value;e.a=e.a&&MAXA[e.s]?1:0;e.tocado=false;return nomeCap(e,e.n)}if(t.dataset.capn){const n=NAMES.find(x=>norm(x)==norm(t.value));if(n)nomeCap(umaCap(t.dataset.capn),n);return}if(t.dataset.cap){const e=umaCap(t.dataset.cap);e.on=t.checked;if(e.on&&e.d){e.d='';jaTem(e)}$('cap-'+e.id).classList.toggle('off',!e.on);botaoCap()}});
+dlg.addEventListener('change',ev=>{const t=ev.target;if(t.id=='cap-f')return void lerCapturas(t.files);if(t.dataset.capa){const e=umaCap(t.dataset.capa);e.a=+t.value;e.at=true;e.ad=false;if(!e.ja)estima(e);refazCap();$('cap-'+e.id)?.querySelector('[data-capa]')?.focus({preventScroll:true});return}if(t.dataset.caps){const e=umaCap(t.dataset.caps);e.s=+t.value;e.a=Math.min(e.a,MAXA[e.s]);e.tocado=false;return nomeCap(e,e.n)}if(t.dataset.capn){const n=NAMES.find(x=>norm(x)==norm(t.value));if(n)nomeCap(umaCap(t.dataset.capn),n);return}if(t.dataset.cap){const e=umaCap(t.dataset.cap);e.on=t.checked;if(e.on&&e.d){e.d='';jaTem(e)}$('cap-'+e.id).classList.toggle('off',!e.on);botaoCap()}});
 dlg.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.capn){const e=umaCap(t.dataset.capn),n=NAMES.find(x=>norm(x)==norm(t.value));if(n&&n!=e.n&&(ev.inputType=='insertReplacementText'||!NAMES.some(x=>x!=n&&norm(x).startsWith(norm(n)))))nomeCap(e,n)}});
 document.addEventListener('paste',ev=>{if(!aVer())return;const f=[...ev.clipboardData.files];if(f.length){ev.preventDefault();lerCapturas(f)}});
 for(const t of['dragover','drop'])document.addEventListener(t,ev=>{if(!ev.dataTransfer?.types.includes('Files'))return;ev.preventDefault();if(t=='drop'&&aVer())lerCapturas(ev.dataTransfer.files)});
