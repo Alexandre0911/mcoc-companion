@@ -9,7 +9,7 @@ Aplicação para jogadores de Marvel Contest of Champions. Registas o teu plante
 ## Usar
 
 - **Telemóvel ou computador, no browser:** <https://mcoc.coraminegaol.eu>
-- **Windows 10 e 11:** descarrega o [MCOC-Companion-App-Setup.exe](https://github.com/Alexandre0911/mcoc-companion/releases/latest). As versões seguintes instalam-se em Dados, no botão "Procurar atualizações".
+- **Windows 10 e 11:** descarrega o [MCOC-Companion-App-Setup.exe](https://github.com/Alexandre0911/mcoc-companion/releases). As versões seguintes instalam-se em Dados, no botão "Procurar atualizações".
 
 ## Pastas
 
@@ -38,7 +38,7 @@ O endereço do servidor vai dentro da aplicação: escreve-o em `desktop/src-tau
 
 A compilação copia a interface de `web/`, por isso só se edita lá. O instalador para Windows faz-se com o NSIS: põe `mcoc-companion.exe` em `desktop/instalador/`, junto com `WebView2Loader.dll`, e corre `makensis -DVERSAO=x.y.z instalador.nsi`. A DLL só existe quando se compila para `x86_64-pc-windows-gnu`. Com o compilador da Microsoft não é precisa: retira as linhas dela do `instalador.nsi`.
 
-**Atualizações:** o botão "Procurar atualizações" vê a última release deste repositório. Para lançar uma versão nova, sobe `version` em `desktop/src-tauri/Cargo.toml`, compila, faz o instalador com o mesmo número e cria uma release `vX.Y.Z` com o `MCOC-Companion-App-Setup.exe`. A aplicação só aceita ficheiros dessas releases e confere o SHA-256 que o GitHub indica.
+**Atualizações:** o botão "Procurar atualizações" vê a release com o número mais alto deste repositório, incluindo as pre-releases. Para lançar uma versão nova, sobe `version` em `desktop/src-tauri/Cargo.toml`, compila, faz o instalador com o mesmo número e cria uma release `vX.Y.Z` com o `MCOC-Companion-App-Setup.exe`. A aplicação só aceita ficheiros dessas releases e confere o SHA-256 que o GitHub indica.
 
 **Testes:** `node testes/dados.js` e `python3 testes/memoria.py`.
 

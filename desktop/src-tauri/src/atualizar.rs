@@ -5,7 +5,7 @@ use std::{io::Read, time::Duration};
 use tauri::{AppHandle, Manager};
 
 type R<T> = Result<T, String>;
-const ULTIMA: &str = "https://api.github.com/repos/Alexandre0911/mcoc-companion/releases/latest";
+const LISTA: &str = "https://api.github.com/repos/Alexandre0911/mcoc-companion/releases?per_page=30";
 const ORIGEM: &str = "https://github.com/Alexandre0911/mcoc-companion/releases/download/";
 const FICHEIRO: &str = "MCOC-Companion-App-Setup.exe";
 const MAX: u64 = 80 * 1024 * 1024;
@@ -21,10 +21,11 @@ fn numeros(v: &str) -> Option<[u32; 3]> {
     p.try_into().ok()
 }
 /// `None` se não houver nada mais recente. Erro se a release estiver incompleta ou apontar para outro lado.
+/// Conta a versão mais alta, seja pre-release ou não: enquanto a app estiver em testes, só há pre-releases.
 fn escolher(json: &str, atual: &str) -> R<Option<Nova>> {
     let mau = || "A resposta do GitHub não faz sentido.".to_string();
     let j: serde_json::Value = serde_json::from_str(json).map_err(|_| mau())?;
-    let v = numeros(j["tag_name"].as_str().ok_or_else(mau)?).ok_or_else(mau)?;
+    let Some((v, j)) = j.as_array().ok_or_else(mau)?.iter().filter(|r| r["draft"] != true).filter_map(|r| Some((numeros(r["tag_name"].as_str()?)?, r))).max_by_key(|(v, _)| *v) else { return Ok(None) };
     if v <= numeros(atual).ok_or_else(mau)? { return Ok(None); }
     let falta = || "A versão nova ainda não está pronta. Tenta mais tarde.".to_string();
     let a = j["assets"].as_array().and_then(|l| l.iter().find(|a| a["name"] == FICHEIRO)).ok_or_else(falta)?;
@@ -49,9 +50,8 @@ fn descarregar(n: &Nova, so_https: bool) -> R<Vec<u8>> {
     Ok(b)
 }
 fn ver() -> R<Option<Nova>> {
-    match ler(ULTIMA, 2 * 1024 * 1024, 20, true)? {
+    match ler(LISTA, 2 * 1024 * 1024, 20, true)? {
         (200, b) => escolher(&String::from_utf8_lossy(&b), ATUAL),
-        (404, _) => Ok(None), // ainda não há nenhuma release
         _ => Err("O GitHub não respondeu. Tenta mais tarde.".into()),
     }
 }
@@ -78,15 +78,19 @@ pub fn atualizar(app: AppHandle) -> R<()> {
 mod tests {
     use super::*;
     use std::{io::Write, net::TcpListener};
-    fn rel(tag: &str, url: &str, dig: &str) -> String { serde_json::json!({ "tag_name": tag, "assets": [{ "name": "outro.zip" }, { "name": FICHEIRO, "browser_download_url": url, "digest": dig }] }).to_string() }
+    fn rel(tag: &str, url: &str, dig: &str) -> String { serde_json::json!([{ "tag_name": tag, "prerelease": true, "draft": false, "assets": [{ "name": "outro.zip" }, { "name": FICHEIRO, "browser_download_url": url, "digest": dig }] }]).to_string() }
     #[test] fn escolha() {
         let u = format!("{ORIGEM}v0.10.0/{FICHEIRO}"); let d = format!("sha256:{}", "a".repeat(64));
         assert_eq!(escolher(&rel("v0.10.0", &u, &d), "0.9.3").unwrap().unwrap().versao, "0.10.0");
         for t in ["v0.9.3", "v0.9.2", "0.1.0"] { assert_eq!(escolher(&rel(t, &u, &d), "0.9.3").unwrap(), None, "{t}"); }
         assert!(escolher(&rel("v1.0.0", "https://mau.exemplo/x.exe", &d), "0.9.3").is_err());
         assert!(escolher(&rel("v1.0.0", &u, ""), "0.9.3").is_err());
-        assert!(escolher(r#"{"tag_name":"v1.0.0","assets":[]}"#, "0.9.3").is_err());
-        for m in ["", "[]", "{}", r#"{"tag_name":"teste"}"#] { assert!(escolher(m, "0.9.3").is_err(), "{m}"); }
+        assert!(escolher(r#"[{"tag_name":"v1.0.0","assets":[]}]"#, "0.9.3").is_err());
+        for m in ["", "{}", "1"] { assert!(escolher(m, "0.9.3").is_err(), "{m}"); }
+        for m in ["[]", r#"[{"tag_name":"teste"}]"#, r#"[{"tag_name":"v2.0.0","draft":true}]"#, "[1]"] { assert_eq!(escolher(m, "0.9.3").unwrap(), None, "{m}"); }
+        // a mais alta, e não a primeira da lista
+        let duas = format!("[{},{}]", r#"{"tag_name":"v0.9.4","assets":[]}"#, rel("v0.10.0", &u, &d).trim_matches(['[', ']']));
+        assert_eq!(escolher(&duas, "0.9.3").unwrap().unwrap().versao, "0.10.0");
     }
     #[test] fn confere_o_ficheiro() {
         let l = TcpListener::bind("127.0.0.1:0").unwrap(); let e = format!("http://{}", l.local_addr().unwrap());
