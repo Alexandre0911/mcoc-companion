@@ -78,6 +78,7 @@ fn corpo(rev: i64, n: &str) -> Value { json!({ "rev": rev, "dados": { "ro": [{ "
         let r = t.h.get(format!("{}/{f}?v={v}", t.e)).send().await.unwrap(); assert_eq!(r.status(), 200); assert_eq!(r.text().await.unwrap(), std::fs::read_to_string(format!("../web/{f}")).unwrap());
     }
     let r = t.h.get(format!("{}/fotos/lista.json", t.e)).send().await.unwrap(); assert_eq!((r.status().as_u16(), r.headers()["cache-control"].to_str().unwrap()), (200, "no-cache"));
+    assert_eq!(t.h.get(format!("{}/fotos/nada.png?v=1", t.e)).send().await.unwrap().headers()["cache-control"], "no-store");
     for c in ["/fotos/nada.png", "/fotos/..%2f..%2fservidor/Cargo.toml", "/..%2fservidor/Cargo.toml"] { assert_eq!(t.h.get(format!("{}{c}", t.e)).send().await.unwrap().status(), 404, "{c}"); }
 }
 #[tokio::test] async fn computador() {

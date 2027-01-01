@@ -42,6 +42,14 @@ fn pagina(web: &std::path::Path) -> String {
     }
     s
 }
+/// O endereço de um retrato muda quando a imagem muda (`?v=`), por isso cada aparelho pode ficar com ele um ano.
+async fn guardar_retrato(p: axum::extract::Request, seguinte: axum::middleware::Next) -> Response {
+    let versao = p.uri().query().is_some_and(|q| q.split('&').any(|x| x.starts_with("v=")));
+    let mut r = seguinte.run(p).await;
+    let ok = r.status().is_success() || r.status() == StatusCode::NOT_MODIFIED;
+    let v = match (ok, versao) { (true, true) => "public, max-age=31536000, immutable", (true, false) => "public, max-age=3600", _ => "no-store" };
+    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(v)); r
+}
 fn desafio(v: &str) -> String { B64.encode(hash(v)) }
 
 impl App {
@@ -183,7 +191,7 @@ pub fn rotas(a: App) -> Router {
     let web = a.cfg.web.clone(); let pagina = pagina(&web); let fotos = a.cfg.fotos.clone();
     // a lista fica sem cache, para os retratos novos aparecerem logo
     let lista = Router::new().route_service("/lista.json", ServeFile::new(fotos.join("lista.json")));
-    let fotos = Router::new().fallback_service(ServeDir::new(fotos)).layer(fixo("cache-control", "public, max-age=3600"))
+    let fotos = Router::new().fallback_service(ServeDir::new(fotos)).layer(axum::middleware::from_fn(guardar_retrato))
         // a aplicação de computador lê os píxeis dos retratos para reconhecer as capturas
         .layer(fixo("access-control-allow-origin", "*")).merge(lista);
     api.with_state(a).nest("/fotos", fotos).route("/", get({ let p = pagina.clone(); || async { Html(p) } })).route("/index.html", get(|| async { Html(pagina) })).fallback_service(ServeDir::new(web))

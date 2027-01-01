@@ -254,7 +254,7 @@ function trabalha(m,t=[]){if(!obreiro){obreiro=new Worker(document.querySelector
 const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d',{willReadFrequently:true})]};
 // Os retratos da app servem de referência. Carregam-se só quando alguém usa as capturas.
 function carregaCaras(conta){return caras??=(async()=>{if(!Object.keys(FOTOS).length)await fotos();const L=NAMES.filter(n=>FOTOS[slug(n)]),[c,x]=tela(100,100);let feitos=0,i=0;const R=[];
- const um=async()=>{while(i<L.length){const n=L[i++],im=new Image();im.crossOrigin='anonymous';const u=FB+FOTOS[slug(n)];im.src=u+(u.includes('?')?'&':'?')+'c=1';try{await im.decode();x.clearRect(0,0,100,100);x.drawImage(im,0,0,100,100);const d=x.getImageData(0,0,100,100);R.push({n,c:clsOf(n),w:100,h:100,d:d.data})}catch{}conta(++feitos/L.length)}};
+ const um=async()=>{while(i<L.length){const n=L[i++],im=new Image();im.crossOrigin='anonymous';const u=FB+FOTOS[slug(n)];im.src=DESK?u+(u.includes('?')?'&':'?')+'c=1':u;try{await im.decode();x.clearRect(0,0,100,100);x.drawImage(im,0,0,100,100);const d=x.getImageData(0,0,100,100);R.push({n,c:clsOf(n),w:100,h:100,d:d.data})}catch{}conta(++feitos/L.length)}};
  await Promise.all(Array.from({length:8},um));if(R.length<Math.max(50,L.length*.9))throw new Error('Não consegui carregar os retratos dos campeões. Confirma a ligação à internet e tenta outra vez.');
  await trabalha({f:'caras',R},R.map(r=>r.d.buffer))})().catch(e=>{caras=null;throw e})}
 const duvida=q=>q.length<2||q[0].m>70||(q[1].m/q[0].m<1.3&&!(q[0].c!=q[1].c&&q[0].m<45));
