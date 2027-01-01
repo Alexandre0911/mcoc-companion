@@ -36,7 +36,7 @@ fn hash(s: &str) -> [u8; 32] { Sha256::digest(s.as_bytes()).into() }
 /// A página, com a versão de cada ficheiro no endereço. Assim, nem o browser nem a Cloudflare entregam código antigo.
 fn pagina(web: &std::path::Path) -> String {
     let mut s = std::fs::read_to_string(web.join("index.html")).expect("falta web/index.html");
-    for f in ["app.css", "dados.js", "app.js"] {
+    for f in ["app.css", "dados.js", "app.js", "captura.js"] {
         let v = B64.encode(&Sha256::digest(std::fs::read(web.join(f)).unwrap_or_else(|e| panic!("{f}: {e}")))[..9]);
         s = s.replace(&format!("\"{f}\""), &format!("\"{f}?v={v}\""));
     }
@@ -183,7 +183,9 @@ pub fn rotas(a: App) -> Router {
     let web = a.cfg.web.clone(); let pagina = pagina(&web); let fotos = a.cfg.fotos.clone();
     // a lista fica sem cache, para os retratos novos aparecerem logo
     let lista = Router::new().route_service("/lista.json", ServeFile::new(fotos.join("lista.json")));
-    let fotos = Router::new().fallback_service(ServeDir::new(fotos)).layer(fixo("cache-control", "public, max-age=3600")).merge(lista);
+    let fotos = Router::new().fallback_service(ServeDir::new(fotos)).layer(fixo("cache-control", "public, max-age=3600"))
+        // a aplicação de computador lê os píxeis dos retratos para reconhecer as capturas
+        .layer(fixo("access-control-allow-origin", "*")).merge(lista);
     api.with_state(a).nest("/fotos", fotos).route("/", get({ let p = pagina.clone(); || async { Html(p) } })).route("/index.html", get(|| async { Html(pagina) })).fallback_service(ServeDir::new(web))
         .layer(CompressionLayer::new())
         .layer(fixo("cache-control", "no-cache")).layer(fixo("x-content-type-options", "nosniff")).layer(fixo("referrer-policy", "no-referrer"))

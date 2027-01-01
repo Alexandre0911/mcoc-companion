@@ -15,7 +15,7 @@ Aplicação para jogadores de Marvel Contest of Champions. Registas o teu plante
 
 | Pasta | Conteúdo |
 |---|---|
-| `web/` | A aplicação: `app.js` tem a interface e o motor, `dados.js` tem os dados do jogo |
+| `web/` | A aplicação: `app.js` tem a interface e o motor, `dados.js` tem os dados do jogo, `captura.js` lê as capturas do ecrã |
 | `servidor/` | Contas com Google ou Discord e plantel sincronizado. [Como instalar](servidor/README.md) |
 | `desktop/` | Versão para computador em Rust, com Tauri 2 |
 | `testes/` | Verificação dos dados e medição de memória |
@@ -39,6 +39,8 @@ O endereço do servidor vai dentro da aplicação: escreve-o em `desktop/src-tau
 A compilação copia a interface de `web/`, por isso só se edita lá. O instalador para Windows faz-se com o NSIS: põe `mcoc-companion.exe` em `desktop/instalador/`, junto com `WebView2Loader.dll`, e corre `makensis -DVERSAO=x.y.z instalador.nsi`. A DLL só existe quando se compila para `x86_64-pc-windows-gnu`. Com o compilador da Microsoft não é precisa: retira as linhas dela do `instalador.nsi`.
 
 **Atualizações:** o botão "Procurar atualizações" vê a release com o número mais alto deste repositório, incluindo as pre-releases. Para lançar uma versão nova, sobe `version` em `desktop/src-tauri/Cargo.toml`, compila, faz o instalador com o mesmo número e cria uma release `vX.Y.Z` com o `MCOC-Companion-App-Setup.exe`. A aplicação só aceita ficheiros dessas releases e confere o SHA-256 que o GitHub indica.
+
+**Adicionar por capturas:** lê-se o ecrã "My Champions" do jogo no próprio aparelho, sem enviar a imagem. O campeão é reconhecido pelo retrato, por comparação com os de `/fotos`, e um campeão sem retrato não é reconhecido. As estrelas, o despertar, a ascensão e o PI leem-se da carta. O rank não aparece na carta: é estimado pelo PI, com a tabela `PIR` de `app.js`, exceto quando a carta mostra que já está no máximo.
 
 **Testes:** `node testes/dados.js` e `python3 testes/memoria.py`.
 

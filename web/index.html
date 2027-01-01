@@ -19,6 +19,7 @@
 <section id="v-plantel" hidden><h2>O teu plantel</h2>
 <div id="pl"><label>Plantel escolhido<select id="pl-s"></select></label><button data-act="nome">Mudar nome</button><button id="pl-r" data-act="askreset">Reset ao plantel</button></div>
 <p class="dim" id="p-sum"></p><p class="small dim" id="p-sync" role="status"></p>
+<button class="go" id="p-cap" data-act="porcap">Adicionar por capturas do jogo</button>
 <div class="seg quais"><button data-act="quais" data-v="0">Os meus</button><button data-act="quais" data-v="1">Todos os campeões</button></div>
 <div class="bar"><label>Procurar<input id="p-f" type="search" autocomplete="off"></label><label>Estrelas<select id="p-s"></select></label><label>Ordenar<select id="p-o"><option value="f">Mais fortes</option><option value="t">Tier</option><option value="n">Nome</option></select></label></div>
 <div class="cls" id="p-c"></div><div id="p-l"></div></section>
@@ -39,5 +40,5 @@
 <p class="small dim">Projeto de fãs sem fins lucrativos e sem ligação oficial à Kabam nem à Marvel. As imagens e os nomes dos campeões pertencem à Kabam e à Marvel.</p></section>
 </main>
 <dialog id="dlg" aria-labelledby="dlg-h"></dialog><div id="toast" role="status" hidden></div>
-<script src="dados.js"></script><script src="app.js"></script>
+<script src="dados.js"></script><script src="app.js" data-captura="captura.js"></script>
 </body></html>
