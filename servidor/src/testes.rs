@@ -73,7 +73,7 @@ fn corpo(rev: i64, n: &str) -> Value { json!({ "rev": rev, "dados": { "ro": [{ "
     let r = t.h.get(&t.e).send().await.unwrap(); assert_eq!(r.status(), 200); assert!(r.headers()["content-security-policy"].to_str().unwrap().contains("script-src 'self';"));
     assert_eq!(r.headers()["cache-control"], "no-cache");
     let html = r.text().await.unwrap(); assert_eq!(html, t.h.get(format!("{}/index.html", t.e)).send().await.unwrap().text().await.unwrap());
-    for f in ["app.css", "dados.js", "app.js"] {
+    for f in ["app.css", "dados.js", "app.js", "captura.js"] {
         let v = html.split(&format!("\"{f}?v=")).nth(1).unwrap().split('"').next().unwrap(); assert_eq!(v.len(), 12);
         let r = t.h.get(format!("{}/{f}?v={v}", t.e)).send().await.unwrap(); assert_eq!(r.status(), 200); assert_eq!(r.text().await.unwrap(), std::fs::read_to_string(format!("../web/{f}")).unwrap());
     }

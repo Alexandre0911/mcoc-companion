@@ -27,6 +27,8 @@ fn main() {
                 + &format!("window.__QL_VERSAO__={};", serde_json::json!(env!("CARGO_PKG_VERSION")));
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("MCOC Companion App").inner_size(1120.0, 820.0).min_inner_size(380.0, 560.0)
+                // sem isto, o Windows não entrega à página as capturas arrastadas para a janela
+                .disable_drag_drop_handler()
                 .initialization_script(&js)
                 .on_navigation(|u| {
                     let own = u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost");

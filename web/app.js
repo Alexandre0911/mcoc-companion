@@ -170,6 +170,7 @@ let D=null;const dlg=$('dlg'),seg=(k,vals,cur,na=()=>0,lab=x=>x)=>`<div class="s
 const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 function drawDlg(){const d=D;let h='';
  if(d.type=='confirma')h=`<h2 id="dlg-h">${E(d.t)}</h2><p style="margin:12px 0 20px">${E(d.p)}</p><div class="row"><button class="go" data-act="${d.a}">${E(d.b)}</button><button data-act="close">Cancelar</button></div>`;
+ if(d.type=='cap')h=desenhaCap();
  if(d.type=='nome')h=`<h2 id="dlg-h">Mudar o nome</h2><label style="margin:12px 0 20px">Nome do plantel<input id="f-nome" maxlength="30" autocomplete="off" value="${E(S.nomes[d.i])}" placeholder="Plantel ${d.i+1}"></label><div class="row"><button class="go" data-act="grnome">Guardar</button><button data-act="close">Cancelar</button></div>`;
  if(d.type=='relic'){const list=(d.k=='b'?BT:ST).filter(x=>x.c==d.c);if(!list.some(x=>x.n==d.n)){d.n=list[0].n;d.x=''}const st=d.k=='s'&&list.find(x=>x.n==d.n);if(st){d.p=st.p;if(!st.s.includes(d.x))d.x=st.s[0]}
  const ss=d.k=='b'?rng(3,6):rng(5,7);d.s=Math.min(Math.max(d.s,ss[0]),ss.at(-1));const own=[...new Set(S.ro.filter(e=>CH[e.n].c==d.c).map(e=>e.n))].sort();
@@ -243,5 +244,70 @@ limpa();if(DESK)$('versao').innerHTML=`<h3>Versão ${E(window.__QL_VERSAO__||'')
 boot();drawAcc();conta();fotos();
 if(DESK)addEventListener('pagehide',()=>dt&&flush());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)me?sync():conta()});setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea'))sync()},45000);
-window.__t={fit,bestTeam,get S(){return S},MS,CH,go};
+// Adicionar campeões ao plantel a partir de capturas do ecrã "My Champions". A leitura das imagens está em captura.js.
+let CAP=null,caras=null,obreiro=null,pedidoN=0;const esperaW={};
+// PI típico de cada rank no nível máximo, sem assinatura, aferido com contas reais. Maestrias e assinatura mudam-no, por isso o rank é sempre uma estimativa.
+const PIR={1:[100,190],2:[280,430,620],3:[560,850,1200,1630],4:[1230,1850,2500,3250,4080],5:[2450,3800,5200,6600,8200],6:[6500,9000,10600,12200,14000],7:[15400,19000,22800,27000,31200,35500]};
+function rankPI(s,pi,w,a){if(!pi)return 1;const v=Math.log(pi/(w?(s<4?1.35:1.13):1)/(a?1.2:1));let b=0;PIR[s].forEach((p,i)=>{if(Math.abs(Math.log(p)-v)<Math.abs(Math.log(PIR[s][b])-v))b=i});return b+1}
+function trabalha(m,t=[]){if(!obreiro){obreiro=new Worker(document.querySelector('script[data-captura]').dataset.captura);obreiro.onmessage=e=>{const p=esperaW[e.data.id];delete esperaW[e.data.id];e.data.erro?p[1](new Error(e.data.erro)):p[0](e.data.r)};obreiro.onerror=e=>{for(const k in esperaW){esperaW[k][1](new Error(e.message||'O leitor de capturas não arrancou.'));delete esperaW[k]}obreiro=null;caras=null}}
+ return new Promise((a,b)=>{const id=++pedidoN;esperaW[id]=[a,b];obreiro.postMessage({...m,id},t)})}
+const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d',{willReadFrequently:true})]};
+// Os retratos da app servem de referência. Carregam-se só quando alguém usa as capturas.
+function carregaCaras(conta){return caras??=(async()=>{if(!Object.keys(FOTOS).length)await fotos();const L=NAMES.filter(n=>FOTOS[slug(n)]),[c,x]=tela(100,100);let feitos=0,i=0;const R=[];
+ const um=async()=>{while(i<L.length){const n=L[i++],im=new Image();im.crossOrigin='anonymous';const u=FB+FOTOS[slug(n)];im.src=u+(u.includes('?')?'&':'?')+'c=1';try{await im.decode();x.clearRect(0,0,100,100);x.drawImage(im,0,0,100,100);const d=x.getImageData(0,0,100,100);R.push({n,c:clsOf(n),w:100,h:100,d:d.data})}catch{}conta(++feitos/L.length)}};
+ await Promise.all(Array.from({length:8},um));if(R.length<Math.max(50,L.length*.9))throw new Error('Não consegui carregar os retratos dos campeões. Confirma a ligação à internet e tenta outra vez.');
+ await trabalha({f:'caras',R},R.map(r=>r.d.buffer))})().catch(e=>{caras=null;throw e})}
+const duvida=q=>q.length<2||q[0].m>70||(q[1].m/q[0].m<1.3&&!(q[0].c!=q[1].c&&q[0].m<45));
+async function lerCapturas(fs){const im=[...fs].filter(f=>f.type.startsWith('image/'));if(!im.length||!CAP||CAP.fase=='ler')return;const c=CAP;c.fase='ler';c.erro='';c.t='A preparar os retratos';c.p=0;drawDlg();
+ const diz=(t,p)=>{if(CAP!=c)return;c.t=t;c.p=p;if($('cap-t')){$('cap-t').textContent=t;$('cap-p').value=p}};
+ try{await carregaCaras(p=>diz('A preparar os retratos',p*.3));
+  for(let i=0;i<im.length;i++){if(CAP!=c)return;diz(`A ler a captura ${i+1} de ${im.length}`,.3+.7*i/im.length);let b;try{b=await createImageBitmap(im[i])}catch{c.falhas.push(im[i].name+': não consegui abrir a imagem.');continue}
+   const e=Math.min(1,2400/b.width),[t,x]=tela(Math.round(b.width*e),Math.round(b.height*e));x.drawImage(b,0,0,t.width,t.height);b.close();const d=x.getImageData(0,0,t.width,t.height);
+   const r=await trabalha({f:'le',w:t.width,h:t.height,d:d.data,pista:c.passo},[d.data.buffer]);if(!r.cartas.length){c.falhas.push((im[i].name||'Imagem colada')+': não encontrei cartas de campeões.');continue}
+   if(r.cartas.length>4)c.passo=r.passo;c.lidas++;for(const k of r.cartas)junta1(c,k,t)}
+ }catch(e){c.erro=e.message}
+ if(CAP!=c)return;c.fase=c.L.length?'rever':'inicio';drawDlg();dlg.scrollTop=0}
+function junta1(c,k,t){const[m,x]=tela(72,72),l=80*k.u;x.drawImage(t,k.x-l,k.y-181*k.u,2*l,2*l,0,0,72,72);const n=k.q[0]?.n,d=duvida(k.q)||k.c&&k.q[0].c!=k.c?'n':k.es<.6?'s':'',max=k.b==1;
+ const e={id:++pedidoN,n:n||'',s:k.s,w:k.w,a:k.a==1&&MAXA[k.s]?1:0,pi:k.pi,max,r:max?MAXR[k.s]:rankPI(k.s,k.pi,k.w,k.a==1),al:k.q.slice(0,4).map(q=>q.n),d,on:!d,m:k.q[0]?.m??999,tocado:false,f:m.toDataURL('image/jpeg',.8)};
+ // o mesmo campeão em duas capturas (as filas repetem-se ao deslizar): fica a leitura que tem o PI, ou a mais segura
+ const i=c.L.findIndex(z=>z.n==e.n&&z.s==e.s&&!z.d&&!d);if(i>=0){const z=c.L[i];if(!z.tocado&&(!z.pi&&e.pi||!!z.pi==!!e.pi&&e.m<z.m))c.L[i]=e;return}c.L.push(e);jaTem(e)}
+const meu=e=>S.sample?null:S.ro.find(x=>x.n==e.n&&x.s==e.s);
+function jaTem(e){const x=meu(e);e.ja=!!x;if(x&&!e.tocado){e.r=e.max?Math.max(x.r,MAXR[e.s]):x.r}return e}
+const muda=e=>{const x=meu(e);return!x||x.r!=e.r||(e.w&&!x.w)||e.a>x.a};
+// a correção de um rank vale para os que têm PI igual ou mais alto (ou mais baixo), nas mesmas condições
+function propaga(e){if(!e.pi)return 0;let n=0;for(const z of CAP.L){if(z==e||z.tocado||z.max||z.ja||z.s!=e.s||z.w!=e.w||z.a!=e.a||!z.pi)continue;const r=z.pi>=e.pi&&z.r<e.r||z.pi<=e.pi&&z.r>e.r?e.r:z.r;if(r!=z.r){z.r=r;n++}}return n}
+const linhaCap=e=>`<li class="cap${e.on?'':' off'}" id="cap-${e.id}"><label class="cx"><input type="checkbox" data-cap="${e.id}"${e.on?' checked':''}${e.n?'':' disabled'} aria-label="Adicionar ${E(e.n||'campeão por identificar')}"></label><img src="${e.f}" alt="" width="56" height="56">
+<div class="cn">${e.ed?`<label>Estrelas<select data-caps="${e.id}">${rng(1,7).map(s=>opt(s,s+'★',e.s)).join('')}</select></label><label>Campeão<input list="dl-c" id="cap-n-${e.id}" data-capn="${e.id}" value="${E(e.n)}" autocomplete="off"></label>${e.al.length?`<span class="row">${e.al.map(n=>`<button data-act="capes" data-i="${e.id}" data-n="${E(n)}">${E(n)}</button>`).join('')}</span>`:''}`:`<b>${E(e.n||'Não reconheci')}</b><span class="small dim">${e.s}★${e.w?', despertado':''}${e.a?', ascendido':''}${e.pi?`, PI ${e.pi.toLocaleString('en-US')}`:''}</span>${e.d?`<span class="small av">Confirma ${e.d=='s'?'as estrelas':'se é este campeão'}</span>`:''}<button class="x" data-act="capn" data-i="${e.id}">Corrigir</button>`}</div>
+<div class="cr"><span class="small dim">${e.max?'Rank máximo':e.ja&&!e.tocado?'Rank que já tinhas':e.tocado?'Rank':e.pi?'Rank estimado':'Sem PI à vista, escolhe o rank'}</span><div class="seg" role="group" aria-label="Rank de ${E(e.n)}">${rng(1,MAXR[e.s]).map(r=>`<button data-act="capr" data-i="${e.id}" data-v="${r}" aria-pressed="${e.r==r}">${r}</button>`).join('')}</div></div></li>`;
+function contaCap(){const n=CAP.L.filter(e=>e.on&&muda(e)).length;return[n,n?`Guardar ${n} ${n==1?'campeão':'campeões'}`:'Nada para guardar']}
+function desenhaCap(){const c=CAP;if(c.fase=='ler')return`<h2 id="dlg-h">Adicionar por capturas</h2><p id="cap-t" role="status" style="margin:16px 0 8px">${E(c.t)}</p><progress id="cap-p" max="1" value="${c.p}" aria-labelledby="cap-t"></progress><div class="row" style="margin-top:20px"><button data-act="close">Cancelar</button></div>`;
+ const falhas=(c.erro?`<p class="av" role="alert">${E(c.erro)}</p>`:'')+(c.falhas.length?`<ul class="small av">${c.falhas.map(f=>`<li>${E(f)}</li>`).join('')}</ul>`:''),escolhe=(t,go)=>`<label class="btn${go?' go':''}">${t}<input type="file" id="cap-f" accept="image/*" multiple></label>`;
+ if(c.fase=='inicio')return`<h2 id="dlg-h">Adicionar por capturas</h2><ol class="passos"><li>No jogo, abre <b>My Champions</b>.</li><li>Tira uma captura do ecrã, desliza até às cartas seguintes e repete.</li><li>Escolhe aqui todas as capturas de uma vez. Cada carta tem de mostrar o PI, o número por baixo do nome.</li></ol>${falhas}<div class="solta">${escolhe('Escolher capturas',1)}<span class="small dim">Também podes arrastá-las para aqui ou colá-las com Ctrl+V.</span></div><p class="small dim" style="margin:14px 0">As capturas são lidas neste aparelho e não são enviadas a ninguém. Os campeões entram em "${E(nomeP())}", e vês a lista antes de guardar.</p><div class="row"><button data-act="close">Cancelar</button></div>`;
+ const ord=(a,b)=>b.s-a.s||b.pi-a.pi||a.n.localeCompare(b.n),d=c.L.filter(e=>e.d||!e.n).sort(ord),iguais=c.L.filter(e=>!e.d&&e.n&&e.ja&&!muda(e)&&!e.tocado),resto=c.L.filter(e=>!d.includes(e)&&!iguais.includes(e)).sort(ord),[n,bt]=contaCap();
+ const grupos=[...new Set(resto.map(e=>e.s))].map(s=>{const g=resto.filter(e=>e.s==s);return`<section><div class="head"><h3>${s}★ <span class="dim">${g.length}</span></h3><div class="seg" role="group" aria-label="Rank de todos os ${s}★"><span class="small dim">Todos no rank</span>${rng(1,MAXR[s]).map(r=>`<button data-act="capt" data-s="${s}" data-v="${r}">${r}</button>`).join('')}</div></div><ul class="caps">${g.map(linhaCap).join('')}</ul></section>`}).join('');
+ return`<h2 id="dlg-h">${c.L.length} ${c.L.length==1?'campeão encontrado':'campeões encontrados'}</h2><p class="small" style="margin:8px 0">O jogo não mostra o rank nestas cartas. Calculei-o pelo PI, por isso confirma-o. Se corrigires um, acerto também os que têm PI acima ou abaixo dele.</p>${falhas}
+ ${d.length?`<section><h3>Por confirmar <span class="dim">${d.length}</span></h3><ul class="caps">${d.map(linhaCap).join('')}</ul></section>`:''}${grupos}${iguais.length?`<details><summary>${iguais.length} já no plantel, sem alterações</summary><p class="small dim">${E(iguais.map(e=>`${e.n} ${e.s}★`).join(', '))}</p></details>`:''}
+ <div class="barra"><button class="go" id="cap-ok" data-act="capok"${n?'':' disabled'}>${bt}</button>${escolhe('Juntar mais')}<button data-act="close">Cancelar</button></div>`}
+function refazCap(){const y=dlg.scrollTop;drawDlg();dlg.scrollTop=y}
+const umaCap=i=>CAP?.L.find(e=>e.id==i);
+function botaoCap(){const[n,t]=contaCap();$('cap-ok').textContent=t;$('cap-ok').disabled=!n}
+function nomeCap(e,n){e.n=n;e.d='';e.ed=false;e.on=true;e.ja=false;const o=CAP.L.find(z=>z!=e&&!z.d&&z.n==n&&z.s==e.s);if(o)CAP.L=CAP.L.filter(z=>z!=o);if(!e.tocado)e.r=e.max?MAXR[e.s]:rankPI(e.s,e.pi,e.w,e.a);jaTem(e);refazCap();$('cap-'+e.id)?.scrollIntoView({block:'nearest'})}
+Object.assign(A,{
+ porcap(){CAP={fase:'inicio',L:[],falhas:[],erro:'',lidas:0,passo:0};dlg.classList.add('largo');open({type:'cap'})},
+ capn(b){const e=umaCap(b.dataset.i);e.ed=true;refazCap();$('cap-n-'+e.id).select()},
+ 'capes'(b){nomeCap(umaCap(b.dataset.i),b.dataset.n)},
+ capr(b){const e=umaCap(b.dataset.i);e.r=+b.dataset.v;e.tocado=true;e.max=false;if(e.n&&!e.d)e.on=true;const n=propaga(e);refazCap();$('cap-'+e.id)?.querySelector(`[data-act=capr][data-v="${e.r}"]`)?.focus({preventScroll:true});if(n)$('cap-'+e.id).querySelector('.cr .small').textContent=`Acertei mais ${n}`},
+ capt(b){for(const e of CAP.L)if(e.s==+b.dataset.s&&!e.d&&e.n){e.r=+b.dataset.v;e.tocado=true;e.max=false}refazCap()},
+ capok(){const L=CAP.L.filter(e=>e.on&&e.n&&muda(e)),i=S.ui.p,antes=S.ro.map(e=>({...e})),era=S.sample,re=S.re;if(era){S.ro=[];S.re=[]}touch();let novos=0;
+  for(const e of L){const x=S.ro.find(z=>z.n==e.n&&z.s==e.s);if(x){x.r=e.r;if(e.w&&!x.w){x.w=1;x.g=1}x.a=Math.max(x.a,e.a)}else{novos++;S.ro.push({n:e.n,s:e.s,r:e.r,a:e.a,w:e.w,g:e.w?1:0})}}
+  sel=null;S.ui.all=0;const nv=new Set(L.map(KE)),t=[novos?`${novos} ${novos==1?'adicionado':'adicionados'}`:'',L.length-novos?`${L.length-novos} ${L.length-novos==1?'atualizado':'atualizados'}`:''].filter(Boolean).join(', ');done();
+  toast(t+'.',()=>{const p=S.ps[i],h=new Map(antes.map(e=>[KE(e),e]));if(era){p.ro=antes;p.re=re;S.sample=era;return}p.ro=p.ro.filter(e=>!nv.has(KE(e))||h.has(KE(e))).map(e=>nv.has(KE(e))?h.get(KE(e)):e)})}
+});
+dlg.addEventListener('close',()=>{CAP=null;dlg.classList.remove('largo')});
+dlg.addEventListener('change',ev=>{const t=ev.target;if(t.id=='cap-f')return void lerCapturas(t.files);if(t.dataset.caps){const e=umaCap(t.dataset.caps);e.s=+t.value;e.a=e.a&&MAXA[e.s]?1:0;e.tocado=false;return nomeCap(e,e.n)}if(t.dataset.capn){const n=NAMES.find(x=>norm(x)==norm(t.value));if(n)nomeCap(umaCap(t.dataset.capn),n);return}if(t.dataset.cap){const e=umaCap(t.dataset.cap);e.on=t.checked;if(e.on&&e.d){e.d='';jaTem(e)}$('cap-'+e.id).classList.toggle('off',!e.on);botaoCap()}});
+dlg.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.capn){const e=umaCap(t.dataset.capn),n=NAMES.find(x=>norm(x)==norm(t.value));if(n&&n!=e.n&&(ev.inputType=='insertReplacementText'||!NAMES.some(x=>x!=n&&norm(x).startsWith(norm(n)))))nomeCap(e,n)}});
+document.addEventListener('paste',ev=>{if(!CAP||CAP.fase=='ler')return;const f=[...ev.clipboardData.files];if(f.length){ev.preventDefault();lerCapturas(f)}});
+for(const t of['dragover','drop'])document.addEventListener(t,ev=>{if(!ev.dataTransfer?.types.includes('Files'))return;ev.preventDefault();if(t=='drop'&&CAP)lerCapturas(ev.dataTransfer.files)});
+{const d=document.createElement('datalist');d.id='dl-c';d.innerHTML=NAMES.map(n=>`<option value="${E(n)}">`).join('');document.body.append(d)}
+window.__t={fit,get CAP(){return CAP},bestTeam,get S(){return S},MS,CH,go};
 }
