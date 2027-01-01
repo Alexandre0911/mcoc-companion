@@ -13,19 +13,21 @@
 <div id="sample" hidden><span><b>Estás a ver um plantel de exemplo</b>, com ranks inventados.</span><span class="row"><button data-act="keep">Partir deste</button><button data-act="fresh">Criar o meu</button></span></div>
 
 <section id="v-missao">
-<div id="m-home"><h2>Para onde vais?</h2><div id="m-cats"></div><div id="m-acts"></div><div id="m-body"><div id="m-caps"></div><div id="m-cards"></div></div></div>
+<div id="m-home"><h2>Para onde vais?</h2><div id="m-pl"></div><div id="m-cats"></div><div id="m-acts"></div><div id="m-body"><div id="m-caps"></div><div id="m-cards"></div></div></div>
 <div id="m-out" hidden></div></section>
 
-<section id="v-plantel" hidden><h2>O teu plantel</h2><p class="dim" id="p-sum"></p><p class="small dim" id="p-sync" role="status"></p>
+<section id="v-plantel" hidden><h2>O teu plantel</h2>
+<div id="pl"><label>Plantel escolhido<select id="pl-s"></select></label><button data-act="nome">Mudar nome</button><button id="pl-r" data-act="askreset">Reset ao plantel</button></div>
+<p class="dim" id="p-sum"></p><p class="small dim" id="p-sync" role="status"></p>
 <div class="seg quais"><button data-act="quais" data-v="0">Os meus</button><button data-act="quais" data-v="1">Todos os campeões</button></div>
 <div class="bar"><label>Procurar<input id="p-f" type="search" autocomplete="off"></label><label>Estrelas<select id="p-s"></select></label><label>Ordenar<select id="p-o"><option value="f">Mais fortes</option><option value="t">Tier</option><option value="n">Nome</option></select></label></div>
 <div class="cls" id="p-c"></div><div id="p-l"></div></section>
 
-<section id="v-reliquias" hidden><div class="head"><div><h2>As tuas relíquias</h2><p class="dim" id="r-sum"></p></div><button class="go" data-act="addr">Adicionar relíquia</button></div>
+<section id="v-reliquias" hidden><div class="head"><div><h2>As tuas relíquias</h2><div id="r-pl"></div><p class="dim" id="r-sum"></p></div><button class="go" data-act="addr">Adicionar relíquia</button></div>
 <div class="cls" id="r-c"></div><div class="grid" id="r-l"></div></section>
 
 <section id="v-dados" hidden><h2>Conta e dados</h2><p class="dim" id="sync"></p><div id="conta"></div><div id="versao"></div>
-<h3>Copiar ou importar em texto</h3>
+<h3>Copiar ou importar em texto</h3><p class="small dim" id="d-pl" style="margin-bottom:10px"></p>
 <label>Uma linha por campeão: estrelas, nome, rank, ascensão, assinatura<textarea id="d-t" rows="10" spellcheck="false"></textarea></label>
 <div class="row" style="margin:10px 0"><button class="go" data-act="imp">Importar estas linhas</button><button data-act="copy">Copiar</button></div><p class="small dim">Exemplo: <code>7 Baron Zemo r3 a1 s120</code>. Importar acrescenta ou atualiza, e não apaga nada. Linhas que comecem por <code>R{</code> são relíquias.</p><p id="d-m" role="status"></p>
 <h3>Como a app escolhe</h3><p>Primeiro conta se o campeão é um counter conhecido desse defensor. Depois soma vantagem de classe, tier, estrelas, rank e ascensão, imunidades ao que o defensor causa e as condições que marcares. Quando não há counter documentado, a escolha aparece como estimativa: confirma os nós no jogo antes de entrares.</p>

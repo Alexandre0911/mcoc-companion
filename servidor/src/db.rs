@@ -1,5 +1,6 @@
 //! Tudo o que é gravado: contas (só o número que o Google ou o Discord dá), sessões e plantéis.
 use rusqlite::{params, Connection, OptionalExtension};
+use serde_json::Value;
 use std::{path::Path, sync::{Arc, Mutex}, time::{SystemTime, UNIX_EPOCH}};
 
 pub type Res<T> = Result<T, rusqlite::Error>;
@@ -48,12 +49,18 @@ pub fn ler(c: &mut Connection, conta: i64) -> Res<Option<Plantel>> {
     c.query_row("SELECT rev, dados FROM plantel WHERE conta = ?1", [conta], |r| Ok(Plantel { rev: r.get(0)?, dados: r.get(1)? })).optional()
 }
 /// Só grava se o aparelho partiu da versão mais recente. Caso contrário devolve-a, para ele juntar as duas.
-pub fn gravar(c: &mut Connection, conta: i64, rev: i64, dados: &str) -> Res<Gravado> {
+pub fn gravar(c: &mut Connection, conta: i64, rev: i64, mut dados: Value) -> Res<Gravado> {
     let t = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let atual = t.query_row("SELECT rev, dados FROM plantel WHERE conta = ?1", [conta], |r| Ok(Plantel { rev: r.get(0)?, dados: r.get(1)? })).optional()?;
-    if let Some(a) = atual { if a.rev != rev { return Ok(Gravado::Conflito(a)); } }
+    if let Some(a) = atual {
+        if a.rev != rev { return Ok(Gravado::Conflito(a)); }
+        // A aplicação até à 0.4.1 só conhece um plantel: o que ela não envia fica como estava.
+        if let (Ok(Value::Object(antes)), Some(d)) = (serde_json::from_str(&a.dados), dados.as_object_mut()) {
+            for k in ["mais", "nomes"] { if let (false, Some(x)) = (d.contains_key(k), antes.get(k)) { d.insert(k.into(), x.clone()); } }
+        }
+    }
     let nova = rev + 1;
-    t.execute("INSERT INTO plantel VALUES(?1, ?2, ?3, ?4) ON CONFLICT(conta) DO UPDATE SET rev = ?2, dados = ?3, quando = ?4", params![conta, nova, dados, agora()])?;
+    t.execute("INSERT INTO plantel VALUES(?1, ?2, ?3, ?4) ON CONFLICT(conta) DO UPDATE SET rev = ?2, dados = ?3, quando = ?4", params![conta, nova, dados.to_string(), agora()])?;
     t.commit()?;
     Ok(Gravado::Ok(nova))
 }
