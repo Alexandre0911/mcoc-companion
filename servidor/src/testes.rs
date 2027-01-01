@@ -49,6 +49,11 @@ fn corpo(rev: i64, n: &str) -> Value { json!({ "rev": rev, "dados": { "ro": [{ "
     let s2 = t.entra("google", "ana").await; let r: Value = t.p(Method::GET, "/api/plantel", &s2).send().await.unwrap().json().await.unwrap(); assert_eq!(r["dados"]["ro"][0]["n"], "Loki");
     // versão antiga: não grava e devolve a atual
     let r = t.p(Method::PUT, "/api/plantel", &s2).json(&corpo(0, "Thor")).send().await.unwrap(); assert_eq!(r.status(), 409); assert_eq!(r.json::<Value>().await.unwrap()["rev"], 1);
+    // três plantéis, e uma aplicação antiga que só conhece o primeiro não apaga os outros
+    let mut c = corpo(1, "Loki"); c["dados"]["nomes"] = json!(["A", "", "C"]); c["dados"]["mais"] = json!([{ "ro": [{ "n": "Thor" }], "re": [] }, { "ro": [], "re": [] }]);
+    assert_eq!(t.p(Method::PUT, "/api/plantel", &s).json(&c).send().await.unwrap().status(), 200); assert_eq!(t.p(Method::PUT, "/api/plantel", &s).json(&corpo(2, "Odin")).send().await.unwrap().status(), 200);
+    let r: Value = t.p(Method::GET, "/api/plantel", &s).send().await.unwrap().json().await.unwrap(); assert_eq!(r["dados"]["ro"][0]["n"], "Odin"); assert_eq!(r["dados"]["mais"], c["dados"]["mais"]); assert_eq!(r["dados"]["nomes"], c["dados"]["nomes"]);
+    for m in [json!([{ "ro": [] }]), json!(1), json!([{ "ro": [], "re": [] }, { "ro": [], "re": [] }, { "ro": [], "re": [] }])] { let mut c = corpo(3, "x"); c["dados"]["mais"] = m; assert_eq!(t.p(Method::PUT, "/api/plantel", &s).json(&c).send().await.unwrap().status(), 400); }
     // outra pessoa, e a mesma referência noutro serviço, não veem nada
     for (p, u) in [("google", "rui"), ("discord", "ana")] { let o = t.entra(p, u).await; let r: Value = t.p(Method::GET, "/api/plantel", &o).send().await.unwrap().json().await.unwrap(); assert_eq!(r["rev"], 0); }
     // sair só fecha esta sessão

@@ -24,17 +24,31 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 // Versão de computador (Tauri): o Rust entrega o ficheiro guardado. Vale o mais recente.
 const DESK=window.__TAURI__?.core;if(DESK&&window.__QL_FILE__?.ro&&(!S?.ro||(window.__QL_FILE__.t||0)>(S.t||0)))S=window.__QL_FILE__;
 if(!S?.ro)S=SAMPLE();
+// Três plantéis, um por conta de jogo, cada um com os seus campeões e relíquias. S.ro, S.re e S.extra são sempre os do plantel escolhido.
+// Gravado, o primeiro fica na raiz e os outros em "mais", para as versões antigas continuarem a ler o ficheiro.
+const NP=3,novoP=p=>({ro:p?.ro||[],re:p?.re||[],extra:p?.extra||{ro:[],re:[]}});
+function abre({ro,re,extra,mais,...o}){o.ps=[{ro,re,extra},...(mais||[])].slice(0,NP).map(novoP);while(o.ps.length<NP)o.ps.push(novoP());o.nomes=Array.from({length:NP},(_,i)=>String(o.nomes?.[i]||''));o.ui.p=o.ps[o.ui.p]?o.ui.p:0;
+ for(const k of['ro','re','extra'])Object.defineProperty(o,k,{get(){return o.ps[o.ui.p][k]},set(v){o.ps[o.ui.p][k]=v}});return o}
+const grava=()=>{const{ps,...r}=S;return JSON.stringify({...r,...ps[0],mais:ps.slice(1)})};
+const nomeP=(i=S.ui.p)=>S.nomes[i]||'Plantel '+(i+1),varios=()=>S.ui.p>0||S.ps.slice(1).some(p=>p.ro.length||p.re.length);
+S=abre(S);
 let pc='',rc='',sel=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-let dt=0;function flush(){clearTimeout(dt);dt=0;return DESK.invoke('save_state',{json:JSON.stringify(S)}).then(()=>{if(!S.sample&&!me?.conta)say(LOCAL())},()=>say('Não consegui gravar o ficheiro neste computador. Copia o texto em Dados como segurança.'))}
-function keep(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}if(DESK){clearTimeout(dt);dt=setTimeout(flush,250)}}
+let dt=0;function flush(){clearTimeout(dt);dt=0;return DESK.invoke('save_state',{json:grava()}).then(()=>{if(!S.sample&&!me?.conta)say(LOCAL())},()=>say('Não consegui gravar o ficheiro neste computador. Copia o texto em Dados como segurança.'))}
+function keep(){try{localStorage.setItem(KEY,grava())}catch{}if(DESK){clearTimeout(dt);dt=setTimeout(flush,250)}}
 const say=t=>{$('sync').textContent=t;$('p-sync').textContent=t},LOCAL=()=>DESK?'Guardado neste computador.':'Guardado neste dispositivo.';
 function save(){S.t=Math.max(Date.now(),(S.t||0)+1);S.sujo=1;keep();if(me?.conta){clearTimeout(tm);tm=setTimeout(sync,800)}else if(!S.sample&&!DESK)say(LOCAL())}
 // Campeões ou relíquias que esta versão ainda não conhece ficam à parte e voltam a ser enviados, para nada se perder.
-function limpa(){const ok={ro:e=>CH[e.n],re:r=>(r.k=='b'?BT:ST).some(x=>x.n==r.n)};S.extra??={ro:[],re:[]};for(const k of['ro','re']){S.extra[k].push(...S[k].filter(x=>!ok[k](x)));S[k]=S[k].filter(ok[k])}}
-const envio=()=>({v:1,t:S.t,ro:[...S.ro,...(S.extra?.ro||[])],re:[...S.re,...(S.extra?.re||[])],my:S.my,cu:S.cu});
-function adota(d,rev){S={v:1,ui:S.ui,t:d.t||1,ro:d.ro||[],re:d.re||[],my:d.my||[],cu:d.cu||{},rev,acc:me.conta,sujo:0};limpa()}
-function junta(d,rev){const uni=(a,b,k)=>{const h=new Set(a.map(k));return[...a,...(b||[]).filter(x=>!h.has(k(x)))]};S.ro=uni(S.ro,d.ro,e=>e.n+'|'+e.s);S.re=uni(S.re,d.re,r=>r.id);S.my=uni(S.my,d.my,m=>m.id);S.cu={...d.cu,...S.cu};S.rev=rev;S.sujo=1;limpa()}
+function limpa(){const ok={ro:e=>CH[e.n],re:r=>(r.k=='b'?BT:ST).some(x=>x.n==r.n)};for(const p of S.ps)for(const k of['ro','re']){const t=[...p[k],...p.extra[k]];p[k]=t.filter(ok[k]);p.extra[k]=t.filter(x=>!ok[k](x))}}
+const inteiro=p=>({ro:[...p.ro,...p.extra.ro],re:[...p.re,...p.extra.re]});
+const envio=()=>({v:1,t:S.t,...inteiro(S.ps[0]),my:S.my,cu:S.cu,nomes:S.nomes,mais:S.ps.slice(1).map(inteiro)});
+// O que havia na última vez que este aparelho e a conta estiveram iguais. Serve para distinguir "apagado aqui" de "novo lá".
+const KE=e=>e.n+'|'+e.s,KR=r=>r.id,partes=d=>[d,...(d.mais||[])],marca=d=>{S.igual={nomes:d.nomes||[],ps:partes(d).map(p=>({ro:(p.ro||[]).map(KE),re:(p.re||[]).map(KR)}))}};
+function adota(d,rev){const ui=S.acc==me.conta||S.sample?S.ui:{...S.ui,p:0};S=abre({v:1,ui,t:d.t||1,ro:d.ro||[],re:d.re||[],mais:d.mais,nomes:d.nomes,my:d.my||[],cu:d.cu||{},rev,acc:me.conta,sujo:0});marca(d);limpa()}
+function junta(d,rev){const ig=S.acc==me.conta?S.igual:null,R=partes(d);
+ const uni=(a,b=[],k,antes)=>{const A=new Set(a.map(k)),B=new Set(b.map(k)),I=new Set(antes);return[...a.filter(x=>B.has(k(x))||!I.has(k(x))),...b.filter(x=>!A.has(k(x))&&!I.has(k(x)))]};
+ S.ps=S.ps.map((p,i)=>{const l=inteiro(p),I=ig?.ps[i];return novoP({ro:uni(l.ro,R[i]?.ro,KE,I?.ro),re:uni(l.re,R[i]?.re,KR,I?.re)})});
+ S.nomes=S.nomes.map((n,i)=>ig?(n==(ig.nomes[i]||'')?d.nomes?.[i]||'':n):n||d.nomes?.[i]||'');S.my=uni(S.my,d.my,m=>m.id);S.cu={...d.cu,...S.cu};S.rev=rev;S.sujo=1;marca(d);limpa()}
 let me=null,busy=false,again=false,tm=0,ultimo='';
 async function api(m,c,b){if(DESK){const r=await DESK.invoke('pedir',{metodo:m,caminho:'/api/'+c,corpo:b?JSON.stringify(b):null});return{s:r.estado,j:JSON.parse(r.corpo)}}
  const r=await fetch('/api/'+c,{method:m,credentials:'same-origin',headers:b?{'content-type':'application/json'}:{},body:b&&JSON.stringify(b)});return{s:r.status,j:await r.json()}}
@@ -42,16 +56,16 @@ async function sync(){if(!me?.conta)return;if(busy){again=true;return}busy=true;
  try{const{s,j}=await api('GET','plantel');if(s==401){me.conta=null;drawAcc();say('A sessão terminou. '+LOCAL());return}if(s!=200)throw s;
   const minha=S.acc==me.conta,antes=JSON.stringify(envio());
   if(j.dados){if(S.sample||(S.acc&&!minha)||(minha&&!S.sujo)){if(!minha||S.sample||S.rev!==j.rev)adota(j.dados,j.rev)}else if(!minha||S.rev!==j.rev)junta(j.dados,j.rev)}
-  else{if(S.acc&&!minha)S={...SAMPLE(),ui:S.ui};S.rev=0;if(!S.sample)S.sujo=1}
+  else{if(S.acc&&!minha)S=abre({...SAMPLE(),ui:{...S.ui,p:0}});S.rev=0;if(!S.sample)S.sujo=1}
   if(!S.sample)S.acc=me.conta;
-  for(let i=0;S.sujo&&!S.sample&&i<5;i++){const t=S.t,r=await api('PUT','plantel',{rev:S.rev||0,dados:envio()});if(r.s==200){S.rev=r.j.rev;if(S.t==t)S.sujo=0}else if(r.s==409)junta(r.j.dados,r.j.rev);else throw r.s}
+  for(let i=0;S.sujo&&!S.sample&&i<5;i++){const t=S.t,d=envio(),r=await api('PUT','plantel',{rev:S.rev||0,dados:d});if(r.s==200){S.rev=r.j.rev;S.acc=me.conta;marca(d);if(S.t==t)S.sujo=0}else if(r.s==409)junta(r.j.dados,r.j.rev);else throw r.s}
   keep();if(!S.sample)say('Guardado na tua conta.');if(JSON.stringify(envio())!=antes)redraw()}
  catch{say(LOCAL()+' A conta não respondeu: volto a tentar daqui a pouco.')}
  finally{busy=false;if(again){again=false;tm=setTimeout(sync,300)}}}
 async function conta(){if(!S.sample)say(LOCAL());try{const{s,j}=await api('GET','eu');me=s==200&&Array.isArray(j.servicos)?j:null}catch{me=null}drawAcc();sync()}
 const SV={google:'Google',discord:'Discord'};
 function drawAcc(){const on=me?.conta;$('b-conta').hidden=!me?.servicos.length&&!window.__QL_SERVER__;$('b-conta').textContent=on?'Conta':'Entrar';
- $('conta').innerHTML=(on?`<p>Entraste com ${SV[me.por]}. O teu plantel fica guardado na conta e aparece em todos os aparelhos onde entrares.</p><div class="row"><button data-act="logout">Sair</button><button data-act="askdel">Apagar conta</button></div>`
+ $('conta').innerHTML=(on?`<p>Entraste com ${SV[me.por]}. Os teus plantéis ficam guardados na conta e aparecem em todos os aparelhos onde entrares.</p><div class="row"><button data-act="logout">Sair</button><button data-act="askdel">Apagar conta</button></div>`
  :me?.servicos.length?`<p>Entra para teres o mesmo plantel no telemóvel e no computador. A app só guarda o número da tua conta, sem nome nem email.</p><div class="row">${me.servicos.map(s=>`<button class="go" data-act="login" data-s="${s}">Entrar com ${SV[s]}</button>`).join('')}</div>`
  :DESK&&window.__QL_SERVER__&&!me?'<p>Não consegui ligar à tua conta. O plantel está guardado neste computador.</p><button data-act="retry">Tentar outra vez</button>'
  :`<p>As contas não estão disponíveis de momento. O plantel fica guardado só neste ${DESK?'computador':'dispositivo'}.</p>`)
@@ -98,7 +112,7 @@ function cu(){return S.cu[S.ui.q]??={f:[],r:[],off:[]}}
 const capOf=m=>m.id.slice(1,4);
 function pronto(m){const pool=S.ro.filter(e=>allowed(e,m.rule));if(!pool.length)return m.rule?'Nenhum campeão teu cumpre as regras':'';if(!m.boss.length)return'';const k=m.boss.filter(b=>pool.some(e=>counter(CH[e.n],b))).length;return k?m.boss.length>1?`Tens counter para ${k} de ${m.boss.length} bosses`:'Tens counter para o boss':''}
 function qCard(m){const h=m.cat=='historia',num=h?m.name.split(' ')[0]:'',t=h?m.name.slice(num.length+1):m.name,p=pronto(m);return`<button class="q" data-act="openq" data-q="${m.id}"><span class="qt">${num?`<span class="num">${num}</span>`:''}<b>${E(t)}</b><span class="small dim">${m.boss.length?(m.boss.length>1?'Bosses: ':'Boss: ')+E(m.boss.join(', ')):E(m.sub||'Indicas tu os defensores')}${m.boss.length&&m.sub?'<br>'+E(m.sub):''}</span></span><span class="qp n${Math.min(m.boss.length,4)}">${m.boss.slice(0,4).map(pic).join('')}</span><span class="qb"><span>Ver quem levar</span>${p?`<small>${p}</small>`:''}</span></button>`}
-function drawHome(){const u=S.ui,all=Object.values(MS);$('m-cats').innerHTML=Object.entries(CATS).map(([k,t])=>`<button data-act="cat" data-c="${k}" aria-pressed="${u.cat==k}"><b>${t}</b><span class="small">${k=='minha'?S.my.length:all.filter(m=>m.cat==k).length}</span></button>`).join('');
+function drawHome(){const u=S.ui,all=Object.values(MS);$('m-pl').innerHTML=aviso();$('m-cats').innerHTML=Object.entries(CATS).map(([k,t])=>`<button data-act="cat" data-c="${k}" aria-pressed="${u.cat==k}"><b>${t}</b><span class="small">${k=='minha'?S.my.length:all.filter(m=>m.cat==k).length}</span></button>`).join('');
  const st=u.cat=='historia';$('m-acts').hidden=$('m-caps').hidden=!st;$('m-body').classList.toggle('two',st);
  if(!STORY[u.act])u.act='7';const caps=Object.keys(CAPS).filter(c=>c[0]==u.act);if(!caps.includes(u.cap))u.cap=caps[0];
  if(st){$('m-acts').innerHTML=Object.keys(STORY).map(a=>`<button data-act="act" data-a="${a}" aria-pressed="${u.act==a}">${STORY[a][0]}</button>`).join('');
@@ -112,11 +126,11 @@ function drawMission(){const m=det&&mis(),o=$('m-out');$('m-home').hidden=!!m;o.
  const pool=S.ro.filter(e=>allowed(e,m.rule)),{team,M,P}=bestTeam(pool,foes,k.r,size),rel=relicsFor(team);
  const job=e=>foes.map((f,i)=>({f,x:M[i].get(e),best:team.every(t=>M[i].get(t).v<=M[i].get(e).v)})).filter(j=>j.best);
  const tip=foes.map(f=>TIPS[f.n]&&`<p style="margin-top:8px"><b>${E(f.n)}.</b> ${E(TIPS[f.n])}</p>`).filter(Boolean).join('');
- let h=`<button data-act="back">← Todas as missões</button><h2 style="margin:16px 0 4px">${E(m.name)}</h2>`;
+ let h=`<button data-act="back">← Todas as missões</button><h2 style="margin:16px 0 4px">${E(m.name)}</h2>${aviso()}`;
  if(multi)h+=`<p class="dim">Que boss tem o teu caminho?</p><div class="bosses">${m.boss.map(b=>`<button data-act="boss" data-b="${E(b)}" aria-pressed="${u.boss==b}">${pic(b)}<b>${E(b)}</b></button>`).join('')}</div>`;
  if(!foes.length)h+=`<p>${E(m.sub?m.sub+'. ':'')}Ainda não tenho os defensores desta missão. Acrescenta-os abaixo para a equipa ser escolhida contra eles. Por agora vês os teus mais fortes.</p>`;
  else if(m.sub)h+=`<p>${E(m.sub)}</p>`;
- if(!team.length)h+=`<p style="margin:16px 0"><b>${S.ro.length?'Nenhum campeão do teu plantel cumpre as regras desta missão.':'O teu plantel está vazio.'}</b></p><button class="go" data-act="addc">Adicionar campeões</button>`;
+ if(!team.length)h+=`<p style="margin:16px 0"><b>${S.ro.length?'Nenhum campeão do teu plantel cumpre as regras desta missão.':`O plantel "${E(nomeP())}" está vazio.`}</b></p><button class="go" data-act="addc">Adicionar campeões</button>`;
  else h+=`<h3 style="margin-top:20px">${size==1?'Leva este':'Leva estes'}</h3><div class="team">${team.map(e=>{const c=CH[e.n],j=job(e),r=rel[e.n],g=j.slice(0,3);return`<article class="card k${c.c}"><div class="st"><span>${stars(e)}</span><span>${c.t||''}</span></div>${pic(e.n)}<div class="big">${E(e.n)}</div><div class="vs">${g.length?g.map(x=>`<span><b>${E(x.f.n)}</b>: ${E(x.x.why.slice(0,2).join(', '))}</span>`).join('')+(j.length>3?`<span>e mais ${j.length-3}</span>`:''):foes.length?reserve(e,foes,M):`<span>${E(fit(e,'',k.r).why.join(', '))}</span>`}${r?`<span><b>Relíquia</b>: ${E(relName(r))}, ${r.s}★ R${r.r}</span>`:''}</div></article>`}).join('')}</div>`;
  if(tip)h+=`<h3>Como se ganha</h3>${tip}<div style="height:28px"></div>`;
  if(foes.length){h+=`<h3 style="margin-bottom:12px">${m.path?.length||foes.length>1?'Luta a luta':'O boss'}</h3>`+foes.map((f,i)=>{const top=P.map(e=>M[i].get(e)).sort((a,b)=>b.v-a.v).slice(0,3),own=new Set(P.map(e=>e.n)),miss=(CT[f.n]||[]).map(x=>x.x).filter(x=>x[0]!='@'&&!own.has(x)).slice(0,4);
@@ -140,20 +154,23 @@ function chCard(n){const c=CH[n],v=Object.fromEntries(vers(n).map(e=>[e.s,e])),e
 const ps=(k,vals,cur,lab=x=>x)=>`<div class="seg">${vals.map(x=>`<button data-act="pset" data-k="${k}" data-v="${x}" aria-pressed="${x==cur}">${lab(x)}</button>`).join('')}</div>`;
 const edita=()=>S.ro.find(e=>sel&&e.n==sel.n&&e.s==sel.s);
 function card(n){const o=$('ch-'+slug(n));if(o)o.outerHTML=chCard(n);soma()}
-function soma(){const k=new Set(S.ro.map(e=>e.n)).size;$('p-sum').textContent=k?k+(k==1?' campeão':' campeões')+', '+S.ro.length+(S.ro.length==1?' versão.':' versões.'):'Toca nas estrelas das versões que tens.'}
+function soma(){const k=new Set(S.ro.map(e=>e.n)).size;$('p-sum').textContent=k?k+(k==1?' campeão':' campeões')+', '+S.ro.length+(S.ro.length==1?' versão.':' versões.'):'Toca nas estrelas das versões que tens.';drawPl()}
+function drawPl(){$('pl').hidden=!!S.sample;$('pl-s').innerHTML=S.ps.map((p,i)=>opt(i,nomeP(i)+(p.ro.length?` (${new Set(p.ro.map(e=>e.n)).size})`:' (vazio)'),S.ui.p)).join('');$('pl-r').disabled=!S.ro.length&&!S.extra.ro.length}
+const aviso=()=>varios()&&!S.sample?`<button class="x" data-go="plantel">Plantel: <b>${E(nomeP())}</b></button>`:'';
 function drawRoster(){clsBar('p-c',pc);const all=S.ui.all??!S.ro.length,f=norm($('p-f').value),s=+$('p-s').value,o=$('p-o').value,T=Object.keys(TP),G={};for(const e of S.ro)(G[e.n]??=[]).push(e);
  for(const b of document.querySelectorAll('[data-act=quais]'))b.setAttribute('aria-pressed',(b.dataset.v=='1')==!!all);
  const top=n=>Math.max(-1,...(G[n]||[]).filter(e=>!s||e.s==s).map(power)),ti=n=>(T.indexOf(CH[n].t)+9)%9;
  const l=(all?NAMES:Object.keys(G)).filter(n=>(!f||norm(n).includes(f))&&(!s||(G[n]||[]).some(e=>e.s==s)||(all&&CH[n].s.includes(s)))&&(!pc||CH[n].c==pc)).sort((a,b)=>o=='n'?a.localeCompare(b):(o=='f'?top(b)-top(a):0)||ti(a)-ti(b)||a.localeCompare(b));
  soma();$('p-l').innerHTML=l.map(chCard).join('')||(all||S.ro.length?'<p>Nenhum campeão com estes filtros.</p>':'<p>Ainda não tens campeões. Escolhe "Todos os campeões" para os marcares.</p>')}
 function drawRelics(){clsBar('r-c',rc);const l=S.re.filter(r=>!rc||r.c==rc).sort((a,b)=>b.s-a.s||b.r-a.r||a.n.localeCompare(b.n));
- $('r-sum').textContent=S.re.length?S.re.length+(S.re.length==1?' relíquia. ':' relíquias. ')+'Toca numa para a editar.':'Regista cada relíquia em separado: a mesma estátua com runas diferentes conta como outra relíquia.';
+ $('r-pl').innerHTML=aviso();$('r-sum').textContent=S.re.length?S.re.length+(S.re.length==1?' relíquia. ':' relíquias. ')+'Toca numa para a editar.':'Regista cada relíquia em separado: a mesma estátua com runas diferentes conta como outra relíquia.';
  $('r-l').innerHTML=l.map(r=>`<button class="it k${r.c}" data-act="edr" data-id="${r.id}"><b>${E(r.n)}</b><span class="st">${r.s}★ R${r.r}${r.i?', inata':''}</span><span class="small dim">${r.k=='b'?'Battlecast'+(r.x?', runas: '+E(r.x):''):E(r.p)+' + '+E(r.x)}${r.e?'<br>Em '+E(r.e):''}</span></button>`).join('')}
 // editores
 let D=null;const dlg=$('dlg'),seg=(k,vals,cur,na=()=>0,lab=x=>x)=>`<div class="seg">${vals.map(v=>`<button data-set="${k}" data-v="${E(v)}" class="${na(v)?'na':''}" aria-pressed="${v==cur}">${E(lab(v))}</button>`).join('')}</div>`;
 const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 function drawDlg(){const d=D;let h='';
  if(d.type=='confirma')h=`<h2 id="dlg-h">${E(d.t)}</h2><p style="margin:12px 0 20px">${E(d.p)}</p><div class="row"><button class="go" data-act="${d.a}">${E(d.b)}</button><button data-act="close">Cancelar</button></div>`;
+ if(d.type=='nome')h=`<h2 id="dlg-h">Mudar o nome</h2><label style="margin:12px 0 20px">Nome do plantel<input id="f-nome" maxlength="30" autocomplete="off" value="${E(S.nomes[d.i])}" placeholder="Plantel ${d.i+1}"></label><div class="row"><button class="go" data-act="grnome">Guardar</button><button data-act="close">Cancelar</button></div>`;
  if(d.type=='relic'){const list=(d.k=='b'?BT:ST).filter(x=>x.c==d.c);if(!list.some(x=>x.n==d.n)){d.n=list[0].n;d.x=''}const st=d.k=='s'&&list.find(x=>x.n==d.n);if(st){d.p=st.p;if(!st.s.includes(d.x))d.x=st.s[0]}
  const ss=d.k=='b'?rng(3,6):rng(5,7);d.s=Math.min(Math.max(d.s,ss[0]),ss.at(-1));const own=[...new Set(S.ro.filter(e=>CH[e.n].c==d.c).map(e=>e.n))].sort();
  h=`<div class="k${d.c}"><h2 id="dlg-h">${d.old?E(d.n):'Nova relíquia'}</h2></div><fieldset><legend>Tipo</legend>${seg('k',['s','b'],d.k,()=>0,k=>k=='s'?'Statcast':'Battlecast')}</fieldset><fieldset><legend>Classe</legend>${seg('c',[...KL],d.c,()=>0,c=>CN[c])}</fieldset><fieldset><legend>Estátua</legend>${seg('n',list.map(x=>x.n),d.n)}</fieldset>
@@ -168,7 +185,7 @@ function pull(){if($('f-x'))D.x=$('f-x').value.trim();if($('f-e'))D.e=$('f-e').v
 const vers=n=>S.ro.filter(e=>e.n==n);
 let undo=null;function toast(t,u){undo=u;$('toast').innerHTML=`<span>${E(t)}</span>${u?'<button data-act="undo">Anular</button>':''}`;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,6000)}
 function line(e){return`${e.s} ${e.n} r${e.r}${e.a?' a'+e.a:''}${e.w?' s'+(e.g||1):''}`}
-function drawData(){$('d-t').value=[...S.ro.map(line),...S.re.map(({id,...r})=>'R'+JSON.stringify(r))].join('\n')}
+function drawData(){$('d-pl').textContent=S.sample?'':`Estas linhas são do plantel "${nomeP()}". Para copiar ou importar noutro, escolhe-o primeiro na página Plantel.`;$('d-t').value=[...S.ro.map(line),...S.re.map(({id,...r})=>'R'+JSON.stringify(r))].join('\n')}
 function imp(){const by={};NAMES.forEach(n=>by[norm(n)]=n);const bad=[];let ok=0;const L=$('d-t').value.split('\n').map(x=>x.trim()).filter(Boolean);if(S.sample&&L.length)S.ro=[],S.re=[],touch();
  for(const l of L){if(l.startsWith('R{')){try{const r=JSON.parse(l.slice(1)),b=(r.k=='b'?BT:ST).find(x=>x.n==r.n);if(!b)throw 0;const o={k:r.k=='b'?'b':'s',n:b.n,c:b.c,p:b.p||'',x:b.s?(b.s.includes(r.x)?r.x:b.s[0]):String(r.x||'').slice(0,120),s:Math.min(Math.max(+r.s||5,3),7),r:Math.min(Math.max(+r.r||1,1),5),i:r.i?1:0,e:CH[r.e]?r.e:''};const key=x=>[x.k,x.n,x.x,x.s,x.r,x.i,x.e].join();const have=S.re.filter(x=>key(x)==key(o)).length;imp.c??={};imp.c[key(o)]=(imp.c[key(o)]||0)+1;if(imp.c[key(o)]>have)S.re.push({id:uid(),...o});ok++}catch{bad.push(l)}continue}
   const m=l.match(/^([1-7])\s*(?:★|\*)?\s+(.+?)(?:\s+r([1-6]))?(?:\s+a([0-6]))?(?:\s+s(\d{1,3}))?$/i),n=m&&by[norm(m[2])];if(!n){bad.push(l);continue}const s=+m[1],e={n,s,r:Math.min(+m[3]||1,MAXR[s]),a:Math.min(+m[4]||0,MAXA[s]),w:+m[5]?1:0,g:Math.min(+m[5]||0,maxS(s))};S.ro=S.ro.filter(x=>x.n!=n||x.s!=s);S.ro.push(e);ok++}
@@ -180,7 +197,10 @@ function go(v,hash=1){const m=/^m-(\w[\w-]*)$/.exec(v);if(m&&(MS[m[1]]||S.my.som
  for(const x of VS){$('v-'+x).hidden=x!=view;$('t-'+x).setAttribute('aria-selected',x==view)}const h=det?'m-'+S.ui.q:view;if(hash&&location.hash.slice(1)!=h)location.hash=h;redraw();scrollTo(0,0)}
 const done=()=>{dlg.close();save();redraw()};
 const A={
- keep(){touch();save();S.ui.all=0;go('plantel')},fresh(){S={...VAZIO(),my:S.my,cu:S.cu,acc:S.acc,rev:S.rev};save();go('plantel')},
+ keep(){touch();save();S.ui.all=0;go('plantel')},fresh(){S=abre({...VAZIO(),my:S.my,cu:S.cu,acc:S.acc,rev:S.rev});save();go('plantel')},
+ nome(){open({type:'nome',i:S.ui.p});$('f-nome').select()},grnome(){S.nomes[D.i]=$('f-nome').value.trim().replace(/\s+/g,' ').slice(0,30);done()},
+ askreset(){const n=new Set(S.ro.map(e=>e.n)).size;open({type:'confirma',t:`Reset a "${nomeP()}"?`,p:`${n==1?'O campeão é retirado':`Os ${n} campeões são retirados`} deste plantel. As relíquias e os outros plantéis ficam como estão.`,a:'reset3',b:'Retirar todos'})},
+ reset3(){const p=S.ps[S.ui.p],ro=p.ro,ex=p.extra.ro,i=S.ui.p;p.ro=[];p.extra.ro=[];sel=null;S.ui.all=1;done();toast(`"${nomeP()}" ficou sem campeões.`,()=>{const q=S.ps[i],h=new Set(q.ro.map(KE));q.ro=[...q.ro,...ro.filter(e=>!h.has(KE(e)))];q.extra.ro=ex;S.ui.all=0})},
  addc(){S.ui.all=1;go('plantel');$('p-f').focus()},quais(b){S.ui.all=+b.dataset.v;sel=null;keep();drawRoster()},
  star(b){const n=b.dataset.n,s=+b.dataset.s,old=sel?.n,has=S.ro.some(e=>e.n==n&&e.s==s);if(!has){S.ro.push({n,s,r:1,a:0,w:0,g:0});touch();save();$('sample').hidden=true}sel=has&&sel?.n==n&&sel.s==s?null:{n,s};if(old&&old!=n)card(old);card(n);$('ch-'+slug(n))?.querySelector(`[data-act=star][data-s="${s}"]`)?.focus({preventScroll:true})},
  pset(b){const e=edita(),k=b.dataset.k;if(!e)return;e[k]=+b.dataset.v;if(k=='w')e.g=e.w?e.g||1:0;touch();save();card(e.n);$('ch-'+slug(e.n))?.querySelector(`[data-act=pset][data-k="${k}"][data-v="${b.dataset.v}"]`)?.focus({preventScroll:true})},
@@ -189,9 +209,9 @@ const A={
  cat(b){S.ui.cat=b.dataset.c;keep();drawHome()},act(b){S.ui.act=b.dataset.a;S.ui.cap='';keep();drawHome()},cap(b){S.ui.cap=b.dataset.c;keep();drawHome()},
  openq(b){go('m-'+b.dataset.q)},back(){go('missao')},boss(b){S.ui.boss=b.dataset.b;keep();drawKeep()},
  conta(){go('dados')},async login(b){if(!DESK){keep();location.href='/auth/'+b.dataset.s+'/entrar';return}$('c-m').textContent='Continua no browser que se abriu.';try{await DESK.invoke('entrar',{servico:b.dataset.s});await conta();go('plantel')}catch(e){$('c-m').textContent=String(e)}},
- async logout(){await sync();if(S.sujo&&!S.sample){$('c-m').textContent='Ainda há alterações por enviar para a conta. Tenta outra vez quando tiveres ligação.';return}try{await api('POST','sair')}catch{$('c-m').textContent='O servidor não respondeu. Tenta outra vez.';return}me.conta=null;S=SAMPLE();keep();say('');drawAcc();go('missao')},
- askdel(){open({type:'confirma',t:'Apagar a conta?',p:'A conta e o plantel guardado no servidor são apagados de vez, em todos os aparelhos. O plantel que tens neste dispositivo fica.',a:'delacc',b:'Apagar conta'})},
- async delacc(){dlg.close();try{const r=await api('DELETE','conta');if(r.s!=200)throw 0;me.conta=null;delete S.acc;delete S.rev;keep();say(LOCAL());drawAcc();toast('Conta apagada.')}catch{$('c-m').textContent='Não foi possível apagar. Tenta outra vez.'}},
+ async logout(){await sync();if(S.sujo&&!S.sample){$('c-m').textContent='Ainda há alterações por enviar para a conta. Tenta outra vez quando tiveres ligação.';return}try{await api('POST','sair')}catch{$('c-m').textContent='O servidor não respondeu. Tenta outra vez.';return}me.conta=null;S=abre(SAMPLE());keep();say('');drawAcc();go('missao')},
+ askdel(){open({type:'confirma',t:'Apagar a conta?',p:'A conta e os plantéis guardados no servidor são apagados de vez, em todos os aparelhos. Os plantéis que tens neste dispositivo ficam.',a:'delacc',b:'Apagar conta'})},
+ async delacc(){dlg.close();try{const r=await api('DELETE','conta');if(r.s!=200)throw 0;me.conta=null;delete S.acc;delete S.rev;delete S.igual;keep();say(LOCAL());drawAcc();toast('Conta apagada.')}catch{$('c-m').textContent='Não foi possível apagar. Tenta outra vez.'}},
  async procurar(b){b.disabled=true;$('v-m').textContent='A procurar…';try{const r=await DESK.invoke('procurar');if(r.nova){b.dataset.act='atualizar';b.className='go';b.textContent='Atualizar para a versão '+r.nova;$('v-m').textContent='Há uma versão nova. A aplicação fecha e volta a abrir já atualizada. O teu plantel fica como está.'}else $('v-m').textContent='Já tens a versão mais recente.'}catch(e){$('v-m').textContent=String(e)}b.disabled=false},
  async atualizar(b){b.disabled=true;$('v-m').textContent='A transferir…';try{await flush();await DESK.invoke('atualizar')}catch(e){$('v-m').textContent=String(e);b.disabled=false}},
  async retry(){$('c-m').textContent='A ligar…';await conta();fotos();if(!me)$('c-m').textContent='Ainda sem ligação.'},
@@ -213,7 +233,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(d.multi){pull();const v=d.multi=='st'?+d.v:d.v,a=D[d.multi];D[d.multi]=a.includes(v)?a.filter(x=>x!=v):[...a,v];const nm=D.nm;drawDlg();$('n-n').value=nm;return}
  A[d.act]?.(b);if(d.set=='z'&&D.nm)$('n-n').value=D.nm});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id=='p-f')drawRoster();if(t.id=='m-add'){const n=ALL.find(x=>x==t.value);if(n){cu().f.push(n);save();drawKeep();$('m-add')?.focus({preventScroll:true})}}});
-document.addEventListener('change',ev=>{const t=ev.target;if(t.id=='p-s'||t.id=='p-o')drawRoster();if(t.id=='sig'){const e=edita();if(e){e.g=Math.min(Math.max(Math.round(+t.value)||1,1),maxS(e.s));t.value=e.g;touch();save()}}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.id=='p-s'||t.id=='p-o')drawRoster();if(t.id=='pl-s'){S.ui.p=+t.value;sel=null;undo=null;$('toast').hidden=true;S.ui.all=S.ro.length?0:1;keep();drawRoster()}if(t.id=='sig'){const e=edita();if(e){e.g=Math.min(Math.max(Math.round(+t.value)||1,1),maxS(e.s));t.value=e.g;touch();save()}}});
+document.addEventListener('keydown',ev=>{if(ev.key=='Enter'&&ev.target.id=='f-nome'){ev.preventDefault();A.grnome()}});
 addEventListener('hashchange',()=>{go(location.hash.slice(1)||'missao',0)});
 const ALL=[...NAMES,...Object.keys(BOSS)].sort();const dl=document.createElement('datalist');dl.id='dl';dl.innerHTML=ALL.map(n=>`<option value="${E(n)}">`).join('');document.body.append(dl);
 $('p-s').innerHTML=opt('','Todas','')+rng(1,7).reverse().map(s=>opt(s,s+'★','')).join('');

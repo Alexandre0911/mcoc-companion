@@ -154,10 +154,12 @@ async fn ler(State(a): State<App>, h: HeaderMap) -> R<Json<Value>> {
 async fn gravar(State(a): State<App>, h: HeaderMap, Json(e): Json<Envio>) -> R<Response> {
     let (_, id, _) = a.sessao(&h, true).await?;
     let v: Value = serde_json::from_str(e.dados.get()).map_err(|_| Erro(StatusCode::BAD_REQUEST, "Plantel inválido."))?;
-    let n = |k: &str| v[k].as_array().map(Vec::len);
-    if e.rev < 0 || n("ro").is_none_or(|x| x > 4000) || n("re").is_none_or(|x| x > 4000) { return Err(Erro(StatusCode::BAD_REQUEST, "Plantel inválido.")); }
-    let d = v.to_string();
-    Ok(match a.db.com(move |c| db::gravar(c, id, e.rev, &d)).await? { Gravado::Ok(rev) => Json(json!({ "rev": rev })).into_response(), Gravado::Conflito(p) => (StatusCode::CONFLICT, plantel(p)?).into_response() })
+    let cabe = |p: &Value| ["ro", "re"].iter().all(|k| p[k].as_array().is_some_and(|l| l.len() <= 4000));
+    // até três plantéis: o primeiro na raiz, os outros em "mais"
+    let mais = v.get("mais").is_none_or(|m| m.as_array().is_some_and(|l| l.len() <= 2 && l.iter().all(cabe)));
+    let nomes = v.get("nomes").is_none_or(|n| n.as_array().is_some_and(|l| l.len() <= 3 && l.iter().all(|x| x.as_str().is_some_and(|s| s.chars().count() <= 60))));
+    if e.rev < 0 || !cabe(&v) || !mais || !nomes { return Err(Erro(StatusCode::BAD_REQUEST, "Plantel inválido.")); }
+    Ok(match a.db.com(move |c| db::gravar(c, id, e.rev, v)).await? { Gravado::Ok(rev) => Json(json!({ "rev": rev })).into_response(), Gravado::Conflito(p) => (StatusCode::CONFLICT, plantel(p)?).into_response() })
 }
 async fn sair(State(a): State<App>, h: HeaderMap) -> R<Response> {
     let (k, _, _) = a.sessao(&h, true).await?;
