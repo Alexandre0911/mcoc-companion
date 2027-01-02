@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod atualizar;
 mod conta;
+mod janela;
 mod store;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -19,14 +20,15 @@ fn main() {
         }))
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![save_state, conta::pedir, conta::entrar, atualizar::procurar, atualizar::atualizar])
+        .on_window_event(janela::evento)
         .setup(|app| {
             let file = app.path().app_data_dir()?.join("plantel.json");
             // O ficheiro foi validado como JSON. "<" é escapado para nunca ser lido como HTML.
             let js = store::load(&file).map(|s| format!("window.__QL_FILE__={};", s.replace('<', "\\u003c"))).unwrap_or_default()
                 + &format!("window.__QL_SERVER__={};", serde_json::json!(conta::servidor().unwrap_or_default()))
                 + &format!("window.__QL_VERSAO__={};", serde_json::json!(env!("CARGO_PKG_VERSION")));
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title("MCOC Companion App").inner_size(1120.0, 820.0).min_inner_size(380.0, 560.0)
+            let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
+                .title("MCOC Companion App").inner_size(1120.0, 820.0).min_inner_size(380.0, 560.0).visible(false)
                 // sem isto, o Windows não entrega à página as capturas arrastadas para a janela
                 .disable_drag_drop_handler()
                 .initialization_script(&js)
@@ -36,8 +38,11 @@ fn main() {
                     own
                 })
                 .build()?;
+            janela::repoe(&w, app.path().app_data_dir()?.join("janela.json"));
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("não foi possível abrir a aplicação");
+        .build(tauri::generate_context!())
+        .expect("não foi possível abrir a aplicação")
+        // também passa por aqui quando fecha para se atualizar
+        .run(|app, e| if let tauri::RunEvent::Exit = e { janela::grava(app) });
 }
