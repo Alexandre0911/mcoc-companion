@@ -311,6 +311,7 @@ Star-Lord (Stellar-Forged)|S|67|1|||
 Storm|M|234567|1|s|k|
 Storm (Pyramid X)|M|234567|1|cf||
 Stryfe|M|234567|0||qk|
+Summoned Symbiote|X|1|0||a|Y
 Sunspot|M|234567|0|i|i|N
 Super-Skrull|C|234567|1|si|ui|
 Superior Iron Man|C|234567|0||rwa|I
