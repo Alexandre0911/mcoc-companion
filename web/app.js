@@ -2,7 +2,9 @@
 {
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CN={M:'Mutant',S:'Skill',E:'Science',Y:'Mystic',C:'Cosmic',T:'Tech',X:'Superior','?':'Classe desconhecida'},BEATS={M:'S',S:'E',E:'Y',Y:'C',C:'T',T:'M'};
-const MAXR={1:2,2:3,3:4,4:5,5:5,6:5,7:6},MAXA={1:0,2:0,3:0,4:1,5:1,6:1,7:6},maxS=s=>s>4?200:99;
+const MAXR={1:2,2:3,3:4,4:5,5:5,6:5,7:6},MAXA={1:0,2:0,3:0,4:1,5:1,6:1,7:6},maxS=s=>s>4?200:99,
+// O Summoned Symbiote só existe a 1★, mas tem 5 ranks e a força de um 5★
+SIMB='Summoned Symbiote',maxR=(s,n)=>n==SIMB&&s==1?5:MAXR[s];
 const IMN={b:'sangramento',p:'veneno',i:'incinerar',s:'choque',c:'coldsnap',t:'atordoamento',n:'nullify',h:'bloqueio de cura',a:'quebra de armadura',r:'controlos invertidos',d:'drenagem de poder'};
 const UTN={n:'Nullify ou Stagger',d:'Controlo de poder',h:'Bloqueio de cura',t:'Anti-evade (True Accuracy, Slow)',a:'Quebra de armadura',y:'Purificar debuffs',u:'Ataques unblockable'};
 const util=(c,u)=>u=='n'?/[ng]/.test(c.a):u=='t'?/[ts]/.test(c.a):c.a.includes(u);
@@ -73,13 +75,13 @@ function drawAcc(){const on=me?.conta;$('b-conta').hidden=!me?.servicos.length&&
 function touch(){if(S.sample){delete S.sample}}
 // motor
 const REF=[0,60,169,449,1126,2256,3850,9777];
-const power=e=>REF[e.s]*Math.pow(e.s==7?.8:.76,MAXR[e.s]-e.r)*(1+(e.s==7?.08*e.a:e.a?.22:0));
+const power=e=>(e.n==SIMB?1619:REF[e.s])*Math.pow(e.s==7?.8:.76,maxR(e.s,e.n)-e.r)*(1+(e.s==7?.08*e.a:e.a?.22:0));
 const base=e=>{const c=CH[e.n];return(TP[c.t]??14)-(c.aw&&!e.w?9:0)-(c.hs&&(e.w?e.g:0)<80?4:0)+16*Math.log2(power(e)/3850)};
 const stars=e=>e.s+'★ R'+e.r+(e.a?' A'+e.a:'');
 function counter(c,d){let b=null;for(const k of CT[d]||[]){const hit=k.x[0]!='@'?k.x==c.n:/[A-Z]/.test(k.x[1])?c.c==k.x[1]:c.i.includes(k.x[1]);if(hit&&(!b||k.i<b.i))b=k}return b}
 function fit(e,d,req){const c=CH[e.n],D=CH[d],dc=clsOf(d),why=[];let v=base(e),known=0;const k=d&&counter(c,d);
  if(k){known=1;v+=46-Math.min(k.i,6)*2;why.push(k.x[0]=='@'?(/[A-Z]/.test(k.x[1])?'qualquer '+CN[k.x[1]]+' serve':k.x[1]=='z'?'imune a buffs':'imune a '+IMN[k.x[1]]):'counter conhecido')}
- if(BEATS[c.c]==dc){v+=14;why.push('vantagem de classe')}else if(BEATS[dc]==c.c){v-=14;why.push('desvantagem de classe')}
+ if(BEATS[c.c]==dc||c.c=='X'&&dc!='X'&&dc!='?'){v+=14;why.push('vantagem de classe')}else if(BEATS[dc]==c.c){v-=14;why.push('desvantagem de classe')}
  if(D){const im=[...'bpikc'].filter(x=>D.a.includes(x)).map(x=>x=='k'?'s':x).filter(x=>c.i.includes(x));if(im.length){v+=Math.min(12,im.length*6);why.push('imune a '+im.map(x=>IMN[x]).join(' e '))}
   if(EVADE.includes(d)&&util(c,'t')){v+=7;why.push('trava o evade')}
   if(D.a.includes('r')&&c.a.includes('h')){v+=6;why.push('bloqueia a cura')}
@@ -149,7 +151,7 @@ const RAR=[7,6,5,4,3,2,1];
 function chCard(n){const c=CH[n],v=Object.fromEntries(vers(n).map(e=>[e.s,e])),e=sel?.n==n&&v[sel.s];
  return`<article class="ch k${c.c}${Object.keys(v).length?' own':''}" id="ch-${slug(n)}"><div class="ct">${pic(n)}<div><h3>${E(n)}</h3><span class="small dim">${CN[c.c]}${c.t?', tier '+c.t:''}</span></div></div>
  <div class="sts" role="group" aria-label="Versões de ${E(n)}">${RAR.map(s=>`<button data-act="star" data-n="${E(n)}" data-s="${s}" class="${v[s]?'on':c.s.includes(s)?'':'na'}" aria-pressed="${!!v[s]}"${e&&e.s==s?' aria-expanded="true"':''}>${s}★${v[s]?`<small>R${v[s].r}${v[s].a?' A'+v[s].a:''}</small>`:''}</button>`).join('')}</div>
- ${e?`<div class="pan"><fieldset><legend>${e.s}★, rank</legend>${ps('r',rng(1,MAXR[e.s]),e.r)}</fieldset>${MAXA[e.s]?`<fieldset><legend>Ascensão</legend>${ps('a',rng(0,MAXA[e.s]),e.a,a=>a?(e.s==7?'A'+a:'Ascendido'):'Não')}</fieldset>`:''}<fieldset><legend>Despertado</legend><div class="row">${ps('w',[0,1],e.w,w=>w?'Sim':'Não')}${e.w?`<label class="sig">Assinatura<input id="sig" type="number" inputmode="numeric" min="1" max="${maxS(e.s)}" value="${e.g||1}"></label>`:''}</div></fieldset>
+ ${e?`<div class="pan"><fieldset><legend>${e.s}★, rank</legend>${ps('r',rng(1,maxR(e.s,e.n)),e.r)}</fieldset>${MAXA[e.s]?`<fieldset><legend>Ascensão</legend>${ps('a',rng(0,MAXA[e.s]),e.a,a=>a?(e.s==7?'A'+a:'Ascendido'):'Não')}</fieldset>`:''}<fieldset><legend>Despertado</legend><div class="row">${ps('w',[0,1],e.w,w=>w?'Sim':'Não')}${e.w?`<label class="sig">Assinatura<input id="sig" type="number" inputmode="numeric" min="1" max="${maxS(e.s)}" value="${e.g||1}"></label>`:''}</div></fieldset>
  ${c.s.includes(e.s)?'':`<p class="small dim">A wiki não regista este campeão com ${e.s}★.</p>`}${e.a&&!c.u?'<p class="small dim">A wiki não o dá como ascendível. Confirma no jogo.</p>':''}<div class="row"><button data-act="rmv">Remover ${e.s}★</button><button data-act="fecha">Fechar</button></div></div>`:''}</article>`}
 const ps=(k,vals,cur,lab=x=>x)=>`<div class="seg">${vals.map(x=>`<button data-act="pset" data-k="${k}" data-v="${x}" aria-pressed="${x==cur}">${lab(x)}</button>`).join('')}</div>`;
 const edita=()=>S.ro.find(e=>sel&&e.n==sel.n&&e.s==sel.s);
@@ -189,7 +191,7 @@ function line(e){return`${e.s} ${e.n} r${e.r}${e.a?' a'+e.a:''}${e.w?' s'+(e.g||
 function drawData(){$('d-pl').textContent=S.sample?'':`Estas linhas são do plantel "${nomeP()}". Para copiar ou importar noutro, escolhe-o primeiro na página Plantel.`;$('d-t').value=[...S.ro.map(line),...S.re.map(({id,...r})=>'R'+JSON.stringify(r))].join('\n')}
 function imp(){const by={};NAMES.forEach(n=>by[norm(n)]=n);const bad=[];let ok=0;const L=$('d-t').value.split('\n').map(x=>x.trim()).filter(Boolean);if(S.sample&&L.length)S.ro=[],S.re=[],touch();
  for(const l of L){if(l.startsWith('R{')){try{const r=JSON.parse(l.slice(1)),b=(r.k=='b'?BT:ST).find(x=>x.n==r.n);if(!b)throw 0;const o={k:r.k=='b'?'b':'s',n:b.n,c:b.c,p:b.p||'',x:b.s?(b.s.includes(r.x)?r.x:b.s[0]):String(r.x||'').slice(0,120),s:Math.min(Math.max(+r.s||5,3),7),r:Math.min(Math.max(+r.r||1,1),5),i:r.i?1:0,e:CH[r.e]?r.e:''};const key=x=>[x.k,x.n,x.x,x.s,x.r,x.i,x.e].join();const have=S.re.filter(x=>key(x)==key(o)).length;imp.c??={};imp.c[key(o)]=(imp.c[key(o)]||0)+1;if(imp.c[key(o)]>have)S.re.push({id:uid(),...o});ok++}catch{bad.push(l)}continue}
-  const m=l.match(/^([1-7])\s*(?:★|\*)?\s+(.+?)(?:\s+r([1-6]))?(?:\s+a([0-6]))?(?:\s+s(\d{1,3}))?$/i),n=m&&by[norm(m[2])];if(!n){bad.push(l);continue}const s=+m[1],e={n,s,r:Math.min(+m[3]||1,MAXR[s]),a:Math.min(+m[4]||0,MAXA[s]),w:+m[5]?1:0,g:Math.min(+m[5]||0,maxS(s))};S.ro=S.ro.filter(x=>x.n!=n||x.s!=s);S.ro.push(e);ok++}
+  const m=l.match(/^([1-7])\s*(?:★|\*)?\s+(.+?)(?:\s+r([1-6]))?(?:\s+a([0-6]))?(?:\s+s(\d{1,3}))?$/i),n=m&&by[norm(m[2])];if(!n){bad.push(l);continue}const s=+m[1],e={n,s,r:Math.min(+m[3]||1,maxR(s,n)),a:Math.min(+m[4]||0,MAXA[s]),w:+m[5]?1:0,g:Math.min(+m[5]||0,maxS(s))};S.ro=S.ro.filter(x=>x.n!=n||x.s!=s);S.ro.push(e);ok++}
  imp.c=null;if(ok){limpa();save()}$('sample').hidden=!S.sample;$('d-m').textContent=ok+' linhas importadas.'+(bad.length?' Não reconheci: '+bad.slice(0,5).join(' | ')+(bad.length>5?' e mais '+(bad.length-5):'')+'. Confirma o nome em inglês e se o rank existe.':'')}
 // ações
 const VS=['missao','plantel','reliquias','dados'];let view='missao',det=false;
@@ -254,7 +256,7 @@ const subida=(s,a)=>a?s==7?1+.08*a:{4:1.3,5:1.2,6:1.22}[s]||1:1;
 const R5S200=44000;
 function rankPI(s,pi,w,a){if(!pi)return 1;const b=pi/subida(s,a);if(s==7&&w&&b>R5S200)return 6;const v=Math.log(b/(w?(s<4?1.35:1.13):1)),L=s==7&&w?PIR[7].slice(0,5):PIR[s];let m=0;L.forEach((p,i)=>{if(Math.abs(Math.log(p)-v)<Math.abs(Math.log(L[m])-v))m=i});return m+1}
 const ambiguo=e=>{const b=e.pi/subida(e.s,e.a);return e.s==7&&e.w&&!e.tocado&&!e.ja&&b>31500&&b<=R5S200};
-const estima=e=>{if(!e.tocado)e.r=e.max?MAXR[e.s]:rankPI(e.s,e.pi,e.w,e.a)};
+const estima=e=>{if(!e.tocado)e.r=e.max?maxR(e.s,e.n):rankPI(e.s,e.pi,e.w,e.a)};
 // Leitores em paralelo, no máximo em metade dos núcleos, para sobrar processador para o resto do aparelho.
 const quantos=()=>{const n=navigator.hardwareConcurrency||2,m=navigator.deviceMemory||4,tel=!DESK&&matchMedia('(pointer:coarse)').matches;return Math.max(1,Math.min(n>>1,m<=2?1:tel?3:6))};
 function leitor(){const w=new Worker(document.querySelector('script[data-captura]').dataset.captura),esp={};let n=0;
@@ -304,19 +306,19 @@ async function retoma(){const solta=await tranca();if(!solta)return;const e=awai
  // se já falhou várias vezes seguidas sem avançar, espera que a pessoa mande continuar
  if(fila.length&&c.tent<3)corre(c);else{c.fase=fila.length?'parada':'rever';pilula()}}
 function junta1(c,k,rk){const[m,x]=tela(72,72);x.putImageData(new ImageData(k.f,72,72),0,0);const n=k.q[0]?.n,d=duvida(k.q)||k.c&&k.q[0].c!=k.c?'n':k.es<.6?'s':'',max=k.b==1&&k.s!=7,a=MAXA[k.s]?Math.min(Math.max(k.a,0),MAXA[k.s]):0;
- const e={id:++pedidoN,n:n||'',s:k.s,w:k.w,a,ad:a>0&&k.s==7&&!k.ac,pi:k.pi,max,r:max?MAXR[k.s]:rankPI(k.s,k.pi,k.w,a),al:k.q.slice(0,4).map(q=>q.n),d,on:!d,m:k.q[0]?.m??999,tocado:false,f:m.toDataURL('image/jpeg',.8)};
+ const e={id:++pedidoN,n:n||'',s:k.s,w:k.w,a,ad:a>0&&k.s==7&&!k.ac,pi:k.pi,max,r:max?maxR(k.s,n):rankPI(k.s,k.pi,k.w,a),al:k.q.slice(0,4).map(q=>q.n),d,on:!d,m:k.q[0]?.m??999,tocado:false,f:m.toDataURL('image/jpeg',.8)};
  // rank escolhido no filtro do jogo: é certo, não se estima
- if(rk)Object.assign(e,{rk,r:Math.min(rk,MAXR[e.s]),tocado:true,max:false});
+ if(rk)Object.assign(e,{rk,r:Math.min(rk,maxR(e.s,e.n)),tocado:true,max:false});
  // o mesmo campeão em duas capturas (as filas repetem-se ao deslizar): fica a leitura que tem o PI, ou a mais segura
  const i=c.L.findIndex(z=>z.n==e.n&&z.s==e.s&&!z.d&&!d);if(i>=0){const z=c.L[i];if(rk&&!z.rk){c.L[i]=e;jaTem(e);return}if(!!z.rk==!!rk&&(!z.tocado||rk)&&(!z.pi&&e.pi||!!z.pi==!!e.pi&&e.m<z.m))c.L[i]=e;return}c.L.push(e);jaTem(e)}
 const meu=e=>S.sample?null:S.ro.find(x=>x.n==e.n&&x.s==e.s);
-function jaTem(e){const x=meu(e);e.ja=!!x;if(x&&e.a>0&&!x.a&&!e.tocado){e.ja=false;e.sobe=true;estima(e);return e}if(x&&!e.tocado){e.r=e.max?Math.max(x.r,MAXR[e.s]):x.r}return e}
+function jaTem(e){const x=meu(e);e.ja=!!x;if(x&&e.a>0&&!x.a&&!e.tocado){e.ja=false;e.sobe=true;estima(e);return e}if(x&&!e.tocado){e.r=e.max?Math.max(x.r,maxR(e.s,e.n)):x.r}return e}
 const muda=e=>{const x=meu(e);return!x||x.r!=e.r||(e.w&&!x.w)||(e.at?e.a!=x.a:e.a>x.a)};
 // a correção de um rank vale para os que têm PI igual ou mais alto (ou mais baixo), nas mesmas condições
 function propaga(e){if(!e.pi)return 0;let n=0;for(const z of CAP.L){if(z==e||z.tocado||z.max||z.ja||z.s!=e.s||z.w!=e.w||z.a!=e.a||!z.pi)continue;const r=z.pi>=e.pi&&z.r<e.r||z.pi<=e.pi&&z.r>e.r?e.r:z.r;if(r!=z.r){z.r=r;n++}}return n}
 const linhaCap=e=>`<li class="cap${e.on?'':' off'}" id="cap-${e.id}"><label class="cx"><input type="checkbox" data-cap="${e.id}"${e.on?' checked':''}${e.n?'':' disabled'} aria-label="Adicionar ${E(e.n||'campeão por identificar')}"></label><img src="${e.f}" alt="" width="56" height="56">
 <div class="cn">${e.ed?`<label>Estrelas<select data-caps="${e.id}">${rng(1,7).map(s=>opt(s,s+'★',e.s)).join('')}</select></label><label>Campeão<input list="dl-c" id="cap-n-${e.id}" data-capn="${e.id}" value="${E(e.n)}" autocomplete="off"></label>${e.al.length?`<span class="row">${e.al.map(n=>`<button data-act="capes" data-i="${e.id}" data-n="${E(n)}">${E(n)}</button>`).join('')}</span>`:''}`:`<b>${E(e.n||'Não reconheci')}</b><span class="small dim">${e.s}★${e.w?', despertado':''}${e.a?e.s==7?`, ascensão ${e.a}`:', ascendido':''}${e.pi?`, PI ${e.pi.toLocaleString('en-US')}`:''}</span>${e.d?`<span class="small av">Confirma ${e.d=='s'?'as estrelas':'se é este campeão'}</span>`:''}${e.ad?'<span class="small av">Confirma o nível da ascensão</span>':''}${ambiguo(e)?'<span class="small av">Com este PI tanto pode ser rank 5 como 6</span>':''}<button class="x" data-act="capn" data-i="${e.id}">Corrigir</button>`}</div>
-<div class="cr">${e.s==7||e.ed&&MAXA[e.s]?`<label>Ascensão<select data-capa="${e.id}">${rng(0,MAXA[e.s]).map(a=>opt(a,a?e.s==7?'Nível '+a:'Ascendido':'Sem ascensão',e.a)).join('')}</select></label>`:''}<span class="small dim">${e.rk&&e.r==Math.min(e.rk,MAXR[e.s])?'Rank do filtro':e.max?'Rank máximo':e.ja&&!e.tocado?'Rank que já tinhas':e.tocado?'Rank':e.pi?'Rank estimado':'Sem PI à vista, escolhe o rank'}</span><div class="seg" role="group" aria-label="Rank de ${E(e.n)}">${rng(1,MAXR[e.s]).map(r=>`<button data-act="capr" data-i="${e.id}" data-v="${r}" aria-pressed="${e.r==r}">${r}</button>`).join('')}</div></div></li>`;
+<div class="cr">${e.s==7||e.ed&&MAXA[e.s]?`<label>Ascensão<select data-capa="${e.id}">${rng(0,MAXA[e.s]).map(a=>opt(a,a?e.s==7?'Nível '+a:'Ascendido':'Sem ascensão',e.a)).join('')}</select></label>`:''}<span class="small dim">${e.rk&&e.r==Math.min(e.rk,maxR(e.s,e.n))?'Rank do filtro':e.max?'Rank máximo':e.ja&&!e.tocado?'Rank que já tinhas':e.tocado?'Rank':e.pi?'Rank estimado':'Sem PI à vista, escolhe o rank'}</span><div class="seg" role="group" aria-label="Rank de ${E(e.n)}">${rng(1,maxR(e.s,e.n)).map(r=>`<button data-act="capr" data-i="${e.id}" data-v="${r}" aria-pressed="${e.r==r}">${r}</button>`).join('')}</div></div></li>`;
 function contaCap(){const n=CAP.L.filter(e=>e.on&&muda(e)).length;return[n,n?`Guardar ${n} ${n==1?'campeão':'campeões'}`:'Nada para guardar']}
 function desenhaCap(){const c=CAP;if(c.fase=='ler')return`<h2 id="dlg-h">Adicionar por capturas</h2><p id="cap-t" role="status" style="margin:16px 0 8px">${E(c.t)}</p><progress id="cap-p" max="1" value="${c.p}" aria-labelledby="cap-t"></progress><p class="small dim" style="margin-top:14px">Podes fechar esta janela e continuar a usar a app. Se saíres da app, a leitura pode parar, e continua quando voltares.</p><div class="row" style="margin-top:20px"><button class="go" data-act="close">Continuar a usar a app</button><button data-act="capx">Cancelar leitura</button></div>`;
  const falhas=(c.erro?`<p class="av" role="alert">${E(c.erro)}</p>`:'')+(c.falhas.length?`<ul class="small av">${c.falhas.map(f=>`<li>${E(f)}</li>`).join('')}</ul>`:''),escolhe=(t,go)=>`<label class="btn${go?' go':''}">${t}<input type="file" id="cap-f" accept="image/*" multiple></label>`;
