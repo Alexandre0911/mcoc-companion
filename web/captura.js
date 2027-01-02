@@ -88,7 +88,9 @@ function afina(im,G){let b=null;const ks=G.cartas.slice(0,3);for(let f=-9;f<10;f
 function le(im,refs,pista){const G=grelha(im,pista);if(G.cartas.length&&G.cartas.length<5)afina(im,G);const u=G.u;return{passo:G.passo,cartas:G.cartas.map(k=>{const e=estrelas(im,k,u);if(e.m>.4){k.x=e.x;k.y=e.y}const q=quem(im,k,u,refs),p=pi(im,k,u),a=ascendido(im,k,u),c=p?classe(im,k,u,p.L):null;
  // variantes com a mesma cara (Doombot, Sentinelbot…) distinguem-se pela classe
  if(c&&q[0].c&&q[0].c!=c){const i=q.findIndex(z=>z.c==c);if(i>0&&q[i].m<Math.max(q[0].m*1.5,45))q.unshift(...q.splice(i,1))}
- return{x:k.x,y:k.y,u,q,s:e.s,w:e.w,es:e.v/e.s+.5,pi:p?p.n:0,pv:p?p.mn:0,c,b:noMaximo(im,k,u),a:a?a.n:-1,ac:a?a.c:0,av:a?a.v:null,ar:a&&a.r}})}}
+ return{x:k.x,y:k.y,u,q,s:e.s,w:e.w,es:e.v/e.s+.5,pi:p?p.n:0,pv:p?p.mn:0,c,b:noMaximo(im,k,u),a:a?a.n:-1,ac:a?a.c:0,av:a?a.v:null,ar:a&&a.r}
+ // painéis e botões do jogo por cima da grelha não são cartas
+ }).filter(k=>k.pi||k.es>.61||k.q[0].m<65)}}
 return{prepara,amostra,cinza,picos,grelha,referencia,quem,le,estrelas,ncc,caixaEstrela,cz,casas,digito,emblema,ascendido,P};
 })();
 if(typeof module!='undefined')module.exports=CAPTURA;
