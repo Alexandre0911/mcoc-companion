@@ -13,13 +13,14 @@ pub fn slug(n: &str) -> String {
     }
     s.trim_end_matches('-').to_owned()
 }
-/// Campeões e bosses, tal como estão em web/dados.js.
+/// Campeões, bosses e estátuas de relíquias, tal como estão em web/dados.js.
 pub fn nomes(dados: &str) -> R<Vec<String>> {
     let erro = || "Não percebi o ficheiro dados.js.".to_string();
     let raw = dados.split_once("const RAW = `").and_then(|(_, r)| r.split_once('`')).ok_or_else(erro)?.0;
     let boss = dados.lines().find_map(|l| l.strip_prefix("const BOSS = ")).ok_or_else(erro)?;
     let boss: HashMap<String, String> = serde_json::from_str(boss.trim_end().trim_end_matches(';')).map_err(|_| erro())?;
-    let mut v: Vec<String> = raw.lines().filter_map(|l| l.split('|').next()).map(|s| s.trim().to_owned()).chain(boss.into_keys()).filter(|s| !s.is_empty()).collect();
+    let battle = dados.split_once("const BATTLE = `").and_then(|(_, r)| r.split_once('`')).ok_or_else(erro)?.0;
+    let mut v: Vec<String> = raw.lines().chain(battle.split(';')).filter_map(|l| l.split('|').next()).map(|s| s.trim().to_owned()).chain(boss.into_keys()).filter(|s| !s.is_empty()).collect();
     v.sort(); v.dedup();
     Ok(v)
 }
