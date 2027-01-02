@@ -66,7 +66,11 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;m
 .sts .on,.sts .on:hover{background:var(--k);color:#1c0610}.sts [aria-expanded]{outline:3px solid var(--ink);outline-offset:1px}
 .pan{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:12px}.pan fieldset{margin:0}.pan .seg button{background:var(--deep)}.pan .seg button[aria-pressed=true]{background:var(--ink)}.sig{display:flex;align-items:center;gap:8px}.sig input{width:80px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-.it{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:8px;align-content:start}.it b{color:var(--k);font-size:17px;line-height:1.2}.st{font:600 18px 'Saira Condensed',sans-serif}
+.it{display:flex;gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:8px}.rt{display:grid;gap:2px}
+/* nicho de estátua, para não se confundir com os campeões */
+.nicho{width:56px;aspect-ratio:5/6;clip-path:none;border-radius:28px 28px 4px 4px;border-bottom:5px solid color-mix(in srgb,var(--k),#1c0610 55%);background:linear-gradient(color-mix(in srgb,var(--k),#1c0610 60%),var(--k))}.nicho i{font-size:24px}.nicho img{object-position:center bottom}
+.estatuas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.estatuas button{display:flex;align-items:center;gap:10px;text-align:left;line-height:1.2}.estatuas .nicho{width:40px;border-radius:20px 20px 3px 3px;border-bottom-width:4px}.estatuas .nicho i{font-size:18px}
+.rl{display:flex;gap:8px;align-items:center}.rl .nicho{width:36px;border-radius:18px 18px 3px 3px;border-bottom:4px solid #1c0610;background:color-mix(in srgb,var(--k),#1c0610 70%);color:var(--k)}.rl .nicho i{font-size:16px}.it b{color:var(--k);font-size:17px;line-height:1.2}.st{font:600 18px 'Saira Condensed',sans-serif}
 #v-dados h3{margin:32px 0 8px}#conta{display:grid;gap:12px;margin-top:12px}#d-t{font-family:ui-monospace,monospace}
 dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:20px}dialog::backdrop{background:#0d0208cc}dialog h2{color:var(--k)}
 /* adicionar por capturas */
@@ -85,6 +89,6 @@ dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overfl
 @media(max-width:620px){header h1{font-size:24px;flex:1}header .wrap{padding-block:6px}nav{order:3;flex-basis:100%}nav button{flex:1;padding:8px 4px}
 #m-cats{grid-template-columns:1fr 1fr}#m-cats button{min-height:52px}#m-cards,#p-l{grid-template-columns:1fr}#m-acts button{min-height:48px;font-size:19px}
 .foe,.foe li{grid-template-columns:1fr}.team{grid-template-columns:1fr 1fr}.card{padding:11px}.card .big{font-size:24px}.card .st{font-size:18px}.card>.pic{width:76px}.card>.pic i{font-size:32px}
-.bar{grid-template-columns:1fr 1fr}#pl label{flex-basis:100%;max-width:none}#pl button{flex:1}.bar>:first-child{grid-column:1/-1}.grid{grid-template-columns:1fr 1fr}}
+.bar{grid-template-columns:1fr 1fr}#pl label{flex-basis:100%;max-width:none}#pl button{flex:1}.bar>:first-child{grid-column:1/-1}.grid{grid-template-columns:1fr}}
 @media(max-width:620px){#p-cap{width:100%}.cap{grid-template-columns:36px 56px minmax(0,1fr)}.cr{grid-column:1/-1}.cr .seg,#dlg .head .seg{flex-wrap:nowrap;gap:4px;width:100%}#dlg .head .seg{flex-wrap:wrap}#dlg .head .seg .small{flex-basis:100%}#dlg .head .seg button,.cr .seg button{flex:1;min-width:0;padding:8px 4px}.barra .btn,.barra button{flex:1 1 auto;justify-content:center;padding:8px 10px}.barra .go{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
