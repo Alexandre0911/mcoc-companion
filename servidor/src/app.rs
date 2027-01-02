@@ -36,7 +36,7 @@ fn hash(s: &str) -> [u8; 32] { Sha256::digest(s.as_bytes()).into() }
 /// A página, com a versão de cada ficheiro no endereço. Assim, nem o browser nem a Cloudflare entregam código antigo.
 fn pagina(web: &std::path::Path) -> String {
     let mut s = std::fs::read_to_string(web.join("index.html")).expect("falta web/index.html");
-    for f in ["app.css", "dados.js", "app.js", "captura.js"] {
+    for f in ["app.css", "dados.js", "linguas.js", "app.js", "captura.js"] {
         let v = B64.encode(&Sha256::digest(std::fs::read(web.join(f)).unwrap_or_else(|e| panic!("{f}: {e}")))[..9]);
         s = s.replace(&format!("\"{f}\""), &format!("\"{f}?v={v}\""));
     }
@@ -108,7 +108,7 @@ async fn entrar(State(a): State<App>, Path(p): Path<String>, Query(q): Query<Ent
     Ok(r)
 }
 fn aviso(t: &str) -> Response {
-    (StatusCode::BAD_REQUEST, Html(format!("<!DOCTYPE html><html lang=pt><meta charset=utf-8><meta name=viewport content='width=device-width'><title>MCOC Companion App</title><body style='background:#2b0b1a;color:#fff4ef;font:18px system-ui;padding:32px'><h1>Não foi possível entrar</h1><p>{t}</p><p><a style='color:#d6f53d' href='/#dados'>Voltar à aplicação</a>"))).into_response()
+    (StatusCode::BAD_REQUEST, Html(format!("<!DOCTYPE html><html lang=pt><meta charset=utf-8><meta name=viewport content='width=device-width'><title>MCOC Companion App</title><body style='background:#2b0b1a;color:#fff4ef;font:18px system-ui;padding:32px'><h1>Não foi possível entrar</h1><p>{t}</p><p><a style='color:#d6f53d' href='/#dados'>Voltar à aplicação</a><p lang=en>Sign-in didn't finish. Go back to the app and try again."))).into_response()
 }
 #[derive(Deserialize)] struct Volta { code: Option<String>, state: Option<String> }
 async fn volta(State(a): State<App>, Path(p): Path<String>, Query(q): Query<Volta>, h: HeaderMap) -> R<Response> {

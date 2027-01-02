@@ -42,7 +42,9 @@ A compilação copia a interface de `web/`, por isso só se edita lá. O instala
 
 **Adicionar por capturas:** lê-se o ecrã "My Champions" do jogo no próprio aparelho, sem enviar a imagem. O campeão é reconhecido pelo retrato, por comparação com os de `/fotos`, e um campeão sem retrato não é reconhecido. As estrelas, o despertar, a ascensão e o PI leem-se da carta. O rank não aparece na carta: é estimado pelo PI, com a tabela `PIR` de `app.js`, exceto quando a carta mostra que já está no máximo. Nos 7★ conta-se com o nível da ascensão (8% por nível), e um rank 5 com assinatura alta tem o PI de um rank 6, por isso pede-se confirmação.
 
-**Testes:** `node testes/dados.js` e `python3 testes/memoria.py`.
+**Línguas:** a frase em português é a chave. No código escreve-se ``T`Guardar ${n} campeões` ``, e as traduções ficam em `web/linguas.js`. Para juntar uma língua, acrescenta-a a `LINGUAS` e uma tradução a cada linha.
+
+**Testes:** `node testes/linguas.js`, `node testes/dados.js` e `python3 testes/memoria.py`.
 
 ## Onde fica o plantel
 
