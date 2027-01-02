@@ -95,11 +95,11 @@ fn corpo(rev: i64, n: &str) -> Value { json!({ "rev": rev, "dados": { "ro": [{ "
     use crate::fotos::*; use std::fs;
     let d = std::env::temp_dir().join(format!("ql-fotos-{}", std::process::id())); let _ = fs::remove_dir_all(&d); let (de, para) = (d.join("de"), d.join("para")); fs::create_dir_all(&de).unwrap();
     let js = std::path::Path::new("../web/dados.js"); let png: &[u8] = b"\x89PNG...."; let jpg: &[u8] = b"\xff\xd8\xff....";
-    for (n, b) in [("Doctor_Doom_portrait.png", png), ("Storm (Pyramid X).PNG", png), ("loki.jpeg", jpg), ("Thor.png", b"<html>"), ("Fulano.png", png), ("LEIA-ME.md", b"x")] { fs::write(de.join(n), b).unwrap(); }
+    for (n, b) in [("Doctor_Doom_portrait.png", png), ("Storm (Pyramid X).PNG", png), ("loki.jpeg", jpg), ("The Cosmic Egg.png", png), ("Thor.png", b"<html>"), ("Fulano.png", png), ("LEIA-ME.md", b"x")] { fs::write(de.join(n), b).unwrap(); }
     fs::write(de.join("Hulk.png"), vec![0u8; 1024 * 1024 + 1]).unwrap();
-    let (n, sem) = importar(js, &de, &para).unwrap(); assert_eq!(n, 3); assert_eq!(sem, ["Fulano.png (nome que não conheço)", "Hulk.png (tem mais de 1 MB)", "Thor.png (não é uma imagem)"]);
+    let (n, sem) = importar(js, &de, &para).unwrap(); assert_eq!(n, 4); assert_eq!(sem, ["Fulano.png (nome que não conheço)", "Hulk.png (tem mais de 1 MB)", "Thor.png (não é uma imagem)"]);
     let ler = || serde_json::from_slice::<HashMap<String, String>>(&fs::read(para.join("lista.json")).unwrap()).unwrap().into_iter().map(|(a, b)| { let (f, v) = b.split_once("?v=").unwrap(); assert!(v.parse::<u64>().unwrap() > 1_000_000_000); (a, f.to_owned()) }).collect::<HashMap<_, _>>();
-    assert_eq!(ler(), HashMap::from([("doctor-doom", "doctor-doom.png"), ("storm-pyramid-x", "storm-pyramid-x.png"), ("loki", "loki.jpg")].map(|(a, b)| (a.into(), b.into()))));
+    assert_eq!(ler(), HashMap::from([("doctor-doom", "doctor-doom.png"), ("storm-pyramid-x", "storm-pyramid-x.png"), ("loki", "loki.jpg"), ("the-cosmic-egg", "the-cosmic-egg.png")].map(|(a, b)| (a.into(), b.into()))));
     assert_eq!(importar(js, &de, &para).unwrap().0, 0);
     // trocar a imagem por outra, noutro formato
     std::thread::sleep(std::time::Duration::from_millis(20)); fs::remove_file(de.join("loki.jpeg")).unwrap(); fs::write(de.join("Loki.png"), png).unwrap();

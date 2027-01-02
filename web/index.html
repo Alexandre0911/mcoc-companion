@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="app.css">
 </head><body>
 <header><div class="wrap"><h1>MCOC Companion App</h1><nav role="tablist">
-<button role="tab" data-go="missao" id="t-missao">Missões</button><button role="tab" data-go="plantel" id="t-plantel">Plantel</button><button role="tab" data-go="reliquias" id="t-reliquias">Relíquias</button><button role="tab" data-go="dados" id="t-dados">Dados</button></nav><button id="b-conta" data-act="conta" class="go" hidden>Entrar</button></div></header>
+<button role="tab" data-go="missao" id="t-missao">Missões</button><button role="tab" data-go="plantel" id="t-plantel">Plantel</button><button role="tab" data-go="reliquias" id="t-reliquias">Relíquias</button><button role="tab" data-go="tiers" id="t-tiers">Tiers</button><button role="tab" data-go="dados" id="t-dados">Dados</button></nav><button id="b-conta" data-act="conta" class="go" hidden>Entrar</button></div></header>
 <main class="wrap">
 <div id="sample" hidden><span><b>Estás a ver um plantel de exemplo</b>, com ranks inventados.</span><span class="row"><button data-act="keep">Partir deste</button><button data-act="fresh">Criar o meu</button></span></div>
 
@@ -26,6 +26,11 @@
 
 <section id="v-reliquias" hidden><div class="head"><div><h2>As tuas relíquias</h2><div id="r-pl"></div><p class="dim" id="r-sum"></p></div><button class="go" data-act="addr">Adicionar relíquia</button></div>
 <div class="cls" id="r-c"></div><div class="grid" id="r-l"></div></section>
+
+<section id="v-tiers" hidden><h2>Tier list</h2><p class="dim">Campeões por tier de ataque, segundo o <a href="https://docs.google.com/spreadsheets/d/1RoclAXC-5Ap5lmCsJJTuRWlfjNfwrbTkiLTPEZGgaQQ/edit">Seatin</a>, dezembro de 2026.</p>
+<div id="t-b"><label>Procurar campeão<input id="t-f" type="search" autocomplete="off" enterkeyhint="next" placeholder="Por exemplo: Hercules"></label><p class="small" id="t-m" role="status"></p></div>
+<p class="small dim"><span class="tb">★</span> melhor despertado &nbsp; <span class="tb">★+</span> melhor despertado e com assinatura alta</p>
+<div id="t-l"></div></section>
 
 <section id="v-dados" hidden><h2>Conta e dados</h2><p class="dim" id="sync"></p><div id="conta"></div><div id="versao"></div>
 <h3>Copiar ou importar em texto</h3><p class="small dim" id="d-pl" style="margin-bottom:10px"></p>

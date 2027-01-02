@@ -106,8 +106,8 @@ const drawKeepAll=()=>{const y=scrollY;redraw();scrollTo(0,y)};
 document.addEventListener('error',ev=>{const t=ev.target;if(t.matches?.('.pic img')){const i=document.createElement('i');i.textContent=t.dataset.i;t.replaceWith(i)}},true);
 const slug=n=>norm(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),ini=n=>{const w=n.replace(/\(.*/,'').split(/[\s-]+/).filter(x=>x&&!/^(the|of)$/i.test(x));return w.length>1?w[0][0]+w.at(-1)[0]:w[0].slice(0,2)};
 const pic=n=>{const f=FOTOS[slug(n)];return`<span class="pic k${clsOf(n)}" aria-hidden="true">${f?`<img src="${E(FB+f)}" alt="" data-i="${E(ini(n))}" loading="lazy" decoding="async">`:`<i>${E(ini(n))}</i>`}</span>`};
-// relíquias: o retrato do campeão da estátua, num nicho. A que não é de nenhum campeão fica com um emblema
-const picR=(n,c)=>{const f=CH[n]&&FOTOS[slug(n)];return`<span class="pic nicho k${c}" aria-hidden="true">${f?`<img src="${E(FB+f)}" alt="" data-i="${E(ini(n))}" loading="lazy" decoding="async">`:`<i>${E(ini(n))}</i>`}</span>`};
+// relíquias: o retrato do campeão da estátua, num nicho. A Cosmic Egg tem imagem própria. Sem imagem, um emblema
+const picR=(n,c)=>{const f=FOTOS[slug(n)];return`<span class="pic nicho k${c}" aria-hidden="true">${f?`<img src="${E(FB+f)}" alt="" data-i="${E(ini(n))}" loading="lazy" decoding="async">`:`<i>${E(ini(n))}</i>`}</span>`};
 // missão
 const CAPS={'1-1':'Challenge the Conqueror','2-1':'Surrender to the Contest','3-1':'Shadows Revealed','3-2':'Mysterious Origins','4-1':'Metamorphosis','4-2':'Evolution','4-3':'Revolution','4-4':'Devastation','5-1':'Fracture','5-2':'Collector Bound','5-3':'The Struggle','5-4':'Cornerstone','6-1':'Great Revival','6-2':'Guidance','6-3':'Lordly Caliber','6-4':'Succession','7-1':'Brave New Battlerealm','7-2':'Upset the Meta','7-3':'A Matter of Time','7-4':'Kangdom Come','8-1':'Casting Shadows','8-2':'Blinding Light','8-3':'Illumination','8-4':'Darkest Dawn','9-1':'The Reckoning','9-2':'Inquisition','9-3':'Vengeance','9-4':'Redemption','E-1':'Vengeance Assembled','E-2':'Broken Lines','E-3':'Vicious Variances','E-4':'Last Struggle'};
 const mis=()=>MS[S.ui.q]||S.my.find(m=>m.id==S.ui.q);
@@ -169,6 +169,22 @@ function drawRoster(){clsBar('p-c',pc);const all=S.ui.all??!S.ro.length,f=norm($
 function drawRelics(){clsBar('r-c',rc);const l=S.re.filter(r=>!rc||r.c==rc).sort((a,b)=>b.s-a.s||b.r-a.r||a.n.localeCompare(b.n));
  $('r-pl').innerHTML=aviso();$('r-sum').textContent=S.re.length?S.re.length+(S.re.length==1?' relíquia. ':' relíquias. ')+'Toca numa para a editar.':'Regista cada relíquia em separado: a mesma estátua com runas diferentes conta como outra relíquia.';
  $('r-l').innerHTML=l.map(r=>`<button class="it k${r.c}" data-act="edr" data-id="${r.id}">${picR(r.n,r.c)}<span class="rt"><b>${E(r.n)}</b><span class="st">${r.s}★ R${r.r}${r.i?', inata':''}</span><span class="small dim">${r.k=='b'?'Battlecast'+(r.x?', runas: '+E(r.x):''):'Statcast, '+E(r.p)+' + '+E(r.x)}${r.e?'<br>Em '+E(r.e):''}</span></span></button>`).join('')}
+// tier list: cada campeão na linha do seu tier, por classe e nome
+const TL=Object.keys(TP),porTier=t=>NAMES.filter(n=>(CH[n].t||'')==t).sort((a,b)=>(KL.indexOf(CH[a].c)+9)%9-(KL.indexOf(CH[b].c)+9)%9||a.localeCompare(b));
+const ondeT=n=>CH[n].t?'tier '+CH[n].t:'sem tier na lista';
+function drawTiers(){const cara=n=>{const c=CH[n],b=(c.aw?'★':'')+(c.hs?'+':'');return`<li class="tc k${c.c}" id="tl-${slug(n)}" data-n="${E(n)}"><span class="tp">${pic(n)}${b?`<span class="tb" title="${[c.aw&&'Melhor despertado',c.hs&&'Melhor com assinatura alta'].filter(Boolean).join('. ')}">${b}</span>`:''}</span><span>${E(n)}</span></li>`};
+ $('t-l').innerHTML=[...TL,''].map(t=>{const l=porTier(t);return l.length?`<section class="tr" data-t="${t}"><h3><div><b>${t||'Sem tier'}</b><span>${l.length}</span></div></h3><ul>${l.map(cara).join('')}</ul></section>`:''}).join('');buscaT(0)}
+// realça os que correspondem à procura. Com várias palavras, têm de estar todas no nome
+let achados=[],qualT=0;
+function buscaT(salta){const q=slug($('t-f').value).split('-').filter(Boolean),junto=q.join('');achados=[];$('t-l').classList.toggle('busca',!!q.length);
+ for(const o of document.querySelectorAll('#t-l .tc')){const n=slug(o.dataset.n),sim=q.length&&(q.every(w=>n.includes(w))||n.replace(/-/g,'').includes(junto));o.classList.toggle('sim',!!sim);o.classList.remove('este');if(sim)achados.push(o)}
+ for(const o of document.querySelectorAll('#t-l .tr'))o.classList.toggle('sim',!!o.querySelector('.sim'));
+ // primeiro o nome igual, depois os que começam pelo que se escreveu
+const ja=q.join('-'),peso=o=>{const n=slug(o.dataset.n);return n==ja?0:n.startsWith(ja)?1:2};achados.sort((a,b)=>peso(a)-peso(b));qualT=0;
+ const l=achados.map(o=>o.dataset.n);$('t-m').textContent=!q.length?'':!l.length?'Nenhum campeão com esse nome.':l.length==1?`${l[0]}: ${ondeT(l[0])}.`:`${l.length} campeões. `+l.slice(0,3).map(n=>`${n}: ${ondeT(n)}`).join('; ')+(l.length>3?`; e mais ${l.length-3}`:'')+'.';
+ if(salta)mostraT()}
+function mostraT(){const o=achados[qualT];if(!o)return;achados.forEach(x=>x.classList.toggle('este',x==o));const r=o.getBoundingClientRect(),topo=document.querySelector('header').offsetHeight+$('t-b').offsetHeight+12,baixo=(visualViewport?.height??innerHeight)-8;if(r.top<topo-4||r.bottom>baixo)scrollTo(0,scrollY+r.top-topo)}
+{const h=document.querySelector('header'),mede=()=>{const d=document.documentElement.style;d.setProperty('--topo',h.offsetHeight+'px');d.setProperty('--topo2',h.offsetHeight+$('t-b').offsetHeight+'px')},o=new ResizeObserver(mede);o.observe(h);o.observe($('t-b'))}
 // editores
 let D=null;const dlg=$('dlg'),seg=(k,vals,cur,na=()=>0,lab=x=>x)=>`<div class="seg">${vals.map(v=>`<button data-set="${k}" data-v="${E(v)}" class="${na(v)?'na':''}" aria-pressed="${v==cur}">${E(lab(v))}</button>`).join('')}</div>`;
 const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
@@ -196,8 +212,8 @@ function imp(){const by={};NAMES.forEach(n=>by[norm(n)]=n);const bad=[];let ok=0
   const m=l.match(/^([1-7])\s*(?:★|\*)?\s+(.+?)(?:\s+r([1-6]))?(?:\s+a([0-6]))?(?:\s+s(\d{1,3}))?$/i),n=m&&by[norm(m[2])];if(!n){bad.push(l);continue}const s=+m[1],e={n,s,r:Math.min(+m[3]||1,maxR(s,n)),a:Math.min(+m[4]||0,MAXA[s]),w:+m[5]?1:0,g:Math.min(+m[5]||0,maxS(s))};S.ro=S.ro.filter(x=>x.n!=n||x.s!=s);S.ro.push(e);ok++}
  imp.c=null;if(ok){limpa();save()}$('sample').hidden=!S.sample;$('d-m').textContent=ok+' linhas importadas.'+(bad.length?' Não reconheci: '+bad.slice(0,5).join(' | ')+(bad.length>5?' e mais '+(bad.length-5):'')+'. Confirma o nome em inglês e se o rank existe.':'')}
 // ações
-const VS=['missao','plantel','reliquias','dados'];let view='missao',det=false;
-const redraw=()=>{$('sample').hidden=!S.sample;({missao:drawMission,plantel:drawRoster,reliquias:drawRelics,dados:drawData})[view]()};
+const VS=['missao','plantel','reliquias','tiers','dados'];let view='missao',det=false;
+const redraw=()=>{$('sample').hidden=!S.sample;({missao:drawMission,plantel:drawRoster,reliquias:drawRelics,tiers:drawTiers,dados:drawData})[view]()};
 function go(v,hash=1){const m=/^m-(\w[\w-]*)$/.exec(v);if(m&&(MS[m[1]]||S.my.some(x=>x.id==m[1]))){S.ui.q=m[1];det=true;view='missao'}else{det=false;view=VS.includes(v)?v:'missao'}
  for(const x of VS){$('v-'+x).hidden=x!=view;$('t-'+x).setAttribute('aria-selected',x==view)}const h=det?'m-'+S.ui.q:view;if(hash&&location.hash.slice(1)!=h)location.hash=h;redraw();scrollTo(0,0)}
 const done=()=>{dlg.close();save();redraw()};
@@ -237,9 +253,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(d.go)return go(d.go);if(d.set){pull();const v=/^\d+$/.test(d.v)?+d.v:d.v;D[d.set]=v;if(d.set=='c')D.e='';const y=dlg.scrollTop;drawDlg();dlg.scrollTop=y;dlg.querySelector(`[data-set="${d.set}"][data-v="${CSS.escape(d.v)}"]`)?.focus();return}
  if(d.multi){pull();const v=d.multi=='st'?+d.v:d.v,a=D[d.multi];D[d.multi]=a.includes(v)?a.filter(x=>x!=v):[...a,v];const nm=D.nm;drawDlg();$('n-n').value=nm;return}
  A[d.act]?.(b);if(d.set=='z'&&D.nm)$('n-n').value=D.nm});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id=='p-f')drawRoster();if(t.id=='m-add'){const n=ALL.find(x=>x==t.value);if(n){cu().f.push(n);save();drawKeep();$('m-add')?.focus({preventScroll:true})}}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id=='p-f')drawRoster();if(t.id=='t-f'){buscaT(0);clearTimeout(buscaT.t);buscaT.t=setTimeout(mostraT,250)}if(t.id=='m-add'){const n=ALL.find(x=>x==t.value);if(n){cu().f.push(n);save();drawKeep();$('m-add')?.focus({preventScroll:true})}}});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.id=='p-s'||t.id=='p-o')drawRoster();if(t.id=='pl-s'){S.ui.p=+t.value;sel=null;undo=null;$('toast').hidden=true;S.ui.all=S.ro.length?0:1;keep();drawRoster()}if(t.id=='sig'){const e=edita();if(e){e.g=Math.min(Math.max(Math.round(+t.value)||1,1),maxS(e.s));t.value=e.g;touch();save()}}});
-document.addEventListener('keydown',ev=>{if(ev.key=='Enter'&&ev.target.id=='f-nome'){ev.preventDefault();A.grnome()}});
+document.addEventListener('keydown',ev=>{if(ev.key=='Enter'&&ev.target.id=='t-f'&&achados.length){ev.preventDefault();clearTimeout(buscaT.t);qualT=ev.target.dataset.q==ev.target.value?(qualT+1)%achados.length:0;ev.target.dataset.q=ev.target.value;mostraT()}if(ev.key=='Enter'&&ev.target.id=='f-nome'){ev.preventDefault();A.grnome()}});
 addEventListener('hashchange',()=>{go(location.hash.slice(1)||'missao',0)});
 const ALL=[...NAMES,...Object.keys(BOSS)].sort();const dl=document.createElement('datalist');dl.id='dl';dl.innerHTML=ALL.map(n=>`<option value="${E(n)}">`).join('');document.body.append(dl);
 $('p-s').innerHTML=opt('','Todas','')+rng(1,7).reverse().map(s=>opt(s,s+'★','')).join('');
