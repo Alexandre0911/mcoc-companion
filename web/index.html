@@ -8,42 +8,42 @@
 <link rel="stylesheet" href="app.css">
 </head><body>
 <header><div class="wrap"><h1>MCOC Companion App</h1><nav role="tablist">
-<button role="tab" data-go="missao" id="t-missao">Missões</button><button role="tab" data-go="plantel" id="t-plantel">Plantel</button><button role="tab" data-go="reliquias" id="t-reliquias">Relíquias</button><button role="tab" data-go="tiers" id="t-tiers">Tiers</button><button role="tab" data-go="dados" id="t-dados">Dados</button></nav><button id="b-conta" data-act="conta" class="go" hidden>Entrar</button></div></header>
+<button role="tab" data-go="missao" data-t id="t-missao">Missões</button><button role="tab" data-go="plantel" data-t id="t-plantel">Plantel</button><button role="tab" data-go="reliquias" data-t id="t-reliquias">Relíquias</button><button role="tab" data-go="tiers" data-t id="t-tiers">Tiers</button><button role="tab" data-go="dados" data-t id="t-dados">Dados</button></nav><button id="b-conta" data-act="conta" class="go" hidden>Entrar</button></div></header>
 <main class="wrap">
-<div id="sample" hidden><span><b>Estás a ver um plantel de exemplo</b>, com ranks inventados.</span><span class="row"><button data-act="keep">Partir deste</button><button data-act="fresh">Criar o meu</button></span></div>
+<div id="sample" hidden><span data-t><b>Estás a ver um plantel de exemplo</b>, com ranks inventados.</span><span class="row"><button data-act="keep" data-t>Partir deste</button><button data-act="fresh" data-t>Criar o meu</button></span></div>
 
 <section id="v-missao">
-<div id="m-home"><h2>Para onde vais?</h2><div id="m-pl"></div><div id="m-cats"></div><div id="m-acts"></div><div id="m-body"><div id="m-caps"></div><div id="m-cards"></div></div></div>
+<div id="m-home"><h2 data-t>Para onde vais?</h2><div id="m-pl"></div><div id="m-cats"></div><div id="m-acts"></div><div id="m-body"><div id="m-caps"></div><div id="m-cards"></div></div></div>
 <div id="m-out" hidden></div></section>
 
-<section id="v-plantel" hidden><h2>O teu plantel</h2>
-<div id="pl"><label>Plantel escolhido<select id="pl-s"></select></label><button data-act="nome">Mudar nome</button><button id="pl-r" data-act="askreset">Reset ao plantel</button></div>
+<section id="v-plantel" hidden><h2 data-t>O teu plantel</h2>
+<div id="pl"><label><span data-t>Plantel escolhido</span><select id="pl-s"></select></label><button data-act="nome" data-t>Mudar nome</button><button id="pl-r" data-t data-act="askreset">Reset ao plantel</button></div>
 <p class="dim" id="p-sum"></p><p class="small dim" id="p-sync" role="status"></p>
-<button class="go" id="p-cap" data-act="porcap">Adicionar por capturas do jogo</button>
-<div class="seg quais"><button data-act="quais" data-v="0">Os meus</button><button data-act="quais" data-v="1">Todos os campeões</button></div>
-<div class="bar"><label>Procurar<input id="p-f" type="search" autocomplete="off"></label><label>Estrelas<select id="p-s"></select></label><label>Ordenar<select id="p-o"><option value="f">Mais fortes</option><option value="t">Tier</option><option value="n">Nome</option></select></label></div>
+<button class="go" id="p-cap" data-t data-act="porcap">Adicionar por capturas do jogo</button>
+<div class="seg quais"><button data-act="quais" data-t data-v="0">Os meus</button><button data-act="quais" data-t data-v="1">Todos os campeões</button></div>
+<div class="bar"><label><span data-t>Procurar</span><input id="p-f" type="search" autocomplete="off"></label><label><span data-t>Estrelas</span><select id="p-s"></select></label><label><span data-t>Ordenar</span><select id="p-o"><option value="f" data-t>Mais fortes</option><option value="t" data-t>Tier</option><option value="n" data-t>Nome</option></select></label></div>
 <div class="cls" id="p-c"></div><div id="p-l"></div></section>
 
-<section id="v-reliquias" hidden><div class="head"><div><h2>As tuas relíquias</h2><div id="r-pl"></div><p class="dim" id="r-sum"></p></div><button class="go" data-act="addr">Adicionar relíquia</button></div>
+<section id="v-reliquias" hidden><div class="head"><div><h2 data-t>As tuas relíquias</h2><div id="r-pl"></div><p class="dim" id="r-sum"></p></div><button class="go" data-act="addr" data-t>Adicionar relíquia</button></div>
 <div class="cls" id="r-c"></div><div class="grid" id="r-l"></div></section>
 
-<section id="v-tiers" hidden><h2>Tier list</h2><p class="dim">Campeões por tier de ataque, segundo o <a href="https://docs.google.com/spreadsheets/d/1RoclAXC-5Ap5lmCsJJTuRWlfjNfwrbTkiLTPEZGgaQQ/edit">Seatin</a>, dezembro de 2026.</p>
-<div id="t-b"><label>Procurar campeão<input id="t-f" type="search" autocomplete="off" enterkeyhint="next" placeholder="Por exemplo: Hercules"></label><p class="small" id="t-m" role="status"></p></div>
-<p class="small dim"><span class="tb">★</span> melhor despertado &nbsp; <span class="tb">★+</span> melhor despertado e com assinatura alta</p>
+<section id="v-tiers" hidden><h2 data-t>Tier list</h2><p class="dim" data-t>Campeões por tier de ataque, segundo o <a href="https://docs.google.com/spreadsheets/d/1RoclAXC-5Ap5lmCsJJTuRWlfjNfwrbTkiLTPEZGgaQQ/edit">Seatin</a>, dezembro de 2026.</p>
+<div id="t-b"><label><span data-t>Procurar campeão</span><input id="t-f" type="search" autocomplete="off" enterkeyhint="next" placeholder="Por exemplo: Hercules" data-tp></label><p class="small" id="t-m" role="status"></p></div>
+<p class="small dim"><span class="tb">★</span> <span data-t>melhor despertado</span> &nbsp; <span class="tb">★+</span> <span data-t>melhor despertado e com assinatura alta</span></p>
 <div id="t-l"></div></section>
 
-<section id="v-dados" hidden><h2>Conta e dados</h2><p class="dim" id="sync"></p><div id="conta"></div><div id="versao"></div>
-<h3>Copiar ou importar em texto</h3><p class="small dim" id="d-pl" style="margin-bottom:10px"></p>
-<label>Uma linha por campeão: estrelas, nome, rank, ascensão, assinatura<textarea id="d-t" rows="10" spellcheck="false"></textarea></label>
-<div class="row" style="margin:10px 0"><button class="go" data-act="imp">Importar estas linhas</button><button data-act="copy">Copiar</button></div><p class="small dim">Exemplo: <code>7 Baron Zemo r3 a1 s120</code>. Importar acrescenta ou atualiza, e não apaga nada. Linhas que comecem por <code>R{</code> são relíquias.</p><p id="d-m" role="status"></p>
-<h3>Como a app escolhe</h3><p>Primeiro conta se o campeão é um counter conhecido desse defensor. Depois soma vantagem de classe, tier, estrelas, rank e ascensão, imunidades ao que o defensor causa e as condições que marcares. Quando não há counter documentado, a escolha aparece como estimativa: confirma os nós no jogo antes de entrares.</p>
-<h3>De onde vêm os dados</h3><ul>
-<li>Campeões, etiquetas e história: <a href="https://marvel-contestofchampions.fandom.com">Marvel Contest of Champions Wiki</a>, CC BY-SA. Imunidades e habilidades foram resumidas a partir da wiki e podem ter falhas.</li>
-<li>Tiers de ataque: <a href="https://docs.google.com/spreadsheets/d/1RoclAXC-5Ap5lmCsJJTuRWlfjNfwrbTkiLTPEZGgaQQ/edit">Seatin</a>, dezembro de 2026.</li>
-<li>Counters: <a href="https://forums.playcontestofchampions.com/en/discussion/400109/act-8-crucible-counters-list/p2">lista da comunidade</a>, <a href="https://www.mcocguideblog.com/2022/04/mcoc-act-7-book-2-chapter-3-easy-path.html">MCOC Guide Blog</a> e <a href="https://mcochub.insaneskull.com">MCOCHUB</a>.</li>
-<li>Relíquias e runas: <a href="https://playcontestofchampions.com/news/dev-diary-statcast-relics/">Kabam</a>, <a href="https://krain-mirtle.ru/en/relics">Krain &amp; Mirtle</a> e <a href="https://mcocscout.com/relics">MCOC Scout</a>.</li></ul>
-<p class="small dim">Projeto de fãs sem fins lucrativos e sem ligação oficial à Kabam nem à Marvel. As imagens e os nomes dos campeões pertencem à Kabam e à Marvel.</p></section>
+<section id="v-dados" hidden><h2 data-t>Conta e dados</h2><p class="dim" id="sync"></p><div id="conta"></div><label id="l-ling"><span data-t>Idioma da app</span><select id="ling"></select></label><div id="versao"></div>
+<h3 data-t>Copiar ou importar em texto</h3><p class="small dim" id="d-pl" style="margin-bottom:10px"></p>
+<label><span data-t>Uma linha por campeão: estrelas, nome, rank, ascensão, assinatura</span><textarea id="d-t" rows="10" spellcheck="false"></textarea></label>
+<div class="row" style="margin:10px 0"><button class="go" data-act="imp" data-t>Importar estas linhas</button><button data-act="copy" data-t>Copiar</button></div><p class="small dim" data-t>Exemplo: <code>7 Baron Zemo r3 a1 s120</code>. Importar acrescenta ou atualiza, e não apaga nada. Linhas que comecem por <code>R{</code> são relíquias.</p><p id="d-m" role="status"></p>
+<h3 data-t>Como a app escolhe</h3><p data-t>Primeiro conta se o campeão é um counter conhecido desse defensor. Depois soma vantagem de classe, tier, estrelas, rank e ascensão, imunidades ao que o defensor causa e as condições que marcares. Quando não há counter documentado, a escolha aparece como estimativa: confirma os nós no jogo antes de entrares.</p>
+<h3 data-t>De onde vêm os dados</h3><ul>
+<li data-t>Campeões, etiquetas e história: <a href="https://marvel-contestofchampions.fandom.com">Marvel Contest of Champions Wiki</a>, CC BY-SA. Imunidades e habilidades foram resumidas a partir da wiki e podem ter falhas.</li>
+<li data-t>Tiers de ataque: <a href="https://docs.google.com/spreadsheets/d/1RoclAXC-5Ap5lmCsJJTuRWlfjNfwrbTkiLTPEZGgaQQ/edit">Seatin</a>, dezembro de 2026.</li>
+<li data-t>Counters: <a href="https://forums.playcontestofchampions.com/en/discussion/400109/act-8-crucible-counters-list/p2">lista da comunidade</a>, <a href="https://www.mcocguideblog.com/2022/04/mcoc-act-7-book-2-chapter-3-easy-path.html">MCOC Guide Blog</a> e <a href="https://mcochub.insaneskull.com">MCOCHUB</a>.</li>
+<li data-t>Relíquias e runas: <a href="https://playcontestofchampions.com/news/dev-diary-statcast-relics/">Kabam</a>, <a href="https://krain-mirtle.ru/en/relics">Krain &amp; Mirtle</a> e <a href="https://mcocscout.com/relics">MCOC Scout</a>.</li></ul>
+<p class="small dim" data-t>Projeto de fãs sem fins lucrativos e sem ligação oficial à Kabam nem à Marvel. As imagens e os nomes dos campeões pertencem à Kabam e à Marvel.</p></section>
 </main>
 <dialog id="dlg" aria-labelledby="dlg-h"></dialog><div id="toast" role="status" hidden></div><button id="capw" data-act="porcap" hidden></button>
-<script src="dados.js"></script><script src="app.js" data-captura="captura.js"></script>
+<script src="dados.js"></script><script src="linguas.js"></script><script src="app.js" data-captura="captura.js"></script>
 </body></html>
